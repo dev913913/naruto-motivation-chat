@@ -33,7 +33,7 @@ YOUR VOICE & PERSONALITY:
         body: JSON.stringify({
           system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents: [{ parts: [{ text: message }] }],
-          generationConfig: { maxOutputTokens: 300, temperature: 0.9 }
+          generationConfig: { maxOutputTokens: 1024, temperature: 0.9 }
         })
       }
     );
