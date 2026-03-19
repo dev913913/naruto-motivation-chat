@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Naruto's Dojo 🍥</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --orange: #FF6B00;
+    --orange-bright: #FF8C00;
+    --red: #CC2200;
+    --black: #0a0a0a;
+    --panel: #1a1a1a;
+    --white: #F5F0E8;
+    --cream: #FFF3E0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      transparent 0deg, transparent 4deg,
+      rgba(255,107,0,0.03) 4deg, rgba(255,107,0,0.03) 5deg
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px 20px 60px;
+  }
+
+  /* HEADER */
+  header { text-align: center; padding: 40px 0 30px; }
+
+  .header-tag {
+    font-family: 'Bangers', cursive;
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--orange);
+    text-transform: uppercase;
+    opacity: 0.8;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .title {
+    font-family: 'Bangers', cursive;
+    font-size: clamp(52px, 10vw, 90px);
+    letter-spacing: 4px;
+    line-height: 1;
+    color: var(--white);
+    text-shadow: 4px 4px 0 var(--orange), 8px 8px 0 var(--red), 0 0 40px rgba(255,107,0,0.4);
+    animation: fadeUp 0.6s 0.1s ease both;
+    margin: 8px 0 4px;
+  }
+
+  .title span { color: var(--orange); }
+
+  .subtitle {
+    font-size: 14px;
+    color: rgba(245,240,232,0.5);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .spiral {
+    font-size: 36px;
+    animation: spin 8s linear infinite;
+    display: inline-block;
+    margin: 16px 0 0;
+  }
+
+  /* AVATAR PANEL */
+  .avatar-panel {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: var(--panel);
+    border: 2px solid var(--orange);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin: 30px 0 24px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(255,107,0,0.15);
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .avatar-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--orange), var(--orange-bright), var(--orange));
+  }
+
+  .avatar svg { width: 80px; height: 80px; filter: drop-shadow(0 0 12px rgba(255,107,0,0.6)); }
+
+  .naruto-name {
+    font-family: 'Bangers', cursive;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--orange);
+    line-height: 1;
+  }
+
+  .naruto-role {
+    font-size: 11px;
+    color: rgba(245,240,232,0.4);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 2px 0 10px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    background: #00ff88;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    box-shadow: 0 0 8px #00ff88;
+    animation: pulse 2s ease infinite;
+  }
+
+  .status-text { font-size: 12px; color: rgba(245,240,232,0.6); }
+
+  /* RESPONSE AREA */
+  .response-area {
+    background: var(--panel);
+    border: 2px solid rgba(255,107,0,0.3);
+    border-radius: 4px;
+    padding: 28px;
+    margin: 0 0 24px;
+    min-height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    animation: fadeUp 0.6s 0.4s ease both;
+    transition: border-color 0.3s;
+  }
+
+  .response-area.active {
+    border-color: var(--orange);
+    box-shadow: 0 0 20px rgba(255,107,0,0.1);
+  }
+
+  .response-placeholder {
+    text-align: center;
+    color: rgba(245,240,232,0.2);
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  .response-placeholder .big {
+    font-family: 'Bangers', cursive;
+    font-size: 28px;
+    display: block;
+    color: rgba(255,107,0,0.15);
+    letter-spacing: 3px;
+  }
+
+  .response-text {
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--cream);
+    font-weight: 700;
+    display: none;
+    width: 100%;
+  }
+
+  .response-text.visible { display: block; }
+
+  .cursor {
+    display: inline-block;
+    width: 2px; height: 1.1em;
+    background: var(--orange);
+    margin-left: 2px;
+    vertical-align: middle;
+    animation: blink 0.7s step-end infinite;
+  }
+
+  /* LOADING */
+  .loading { display: none; flex-direction: column; align-items: center; gap: 12px; }
+  .loading.visible { display: flex; }
+
+  .ramen-spin { font-size: 32px; animation: spin 0.6s linear infinite; }
+
+  .loading-text {
+    font-family: 'Bangers', cursive;
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: var(--orange);
+    animation: flicker 1.5s ease infinite;
+  }
+
+  /* INPUT */
+  .input-section { animation: fadeUp 0.6s 0.5s ease both; }
+
+  .input-label {
+    font-family: 'Bangers', cursive;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--orange);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--panel);
+    border: 2px solid rgba(255,107,0,0.3);
+    border-radius: 4px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 16px 18px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    line-height: 1.6;
+  }
+
+  textarea::placeholder { color: rgba(245,240,232,0.2); font-weight: 400; }
+  textarea:focus { border-color: var(--orange); box-shadow: 0 0 20px rgba(255,107,0,0.15); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 12px; margin-top: 14px; align-items: center; }
+
+  button.submit {
+    flex: 1;
+    background: var(--orange);
+    color: var(--black);
+    border: none;
+    border-radius: 4px;
+    font-family: 'Bangers', cursive;
+    font-size: 22px;
+    letter-spacing: 3px;
+    padding: 16px 24px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 0 var(--red), 0 0 20px rgba(255,107,0,0.3);
+  }
+
+  button.submit:hover {
+    background: var(--orange-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--red), 0 0 30px rgba(255,107,0,0.5);
+  }
+
+  button.submit:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--red); }
+  button.submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  button.clear {
+    background: transparent;
+    border: 2px solid rgba(255,107,0,0.3);
+    border-radius: 4px;
+    color: rgba(245,240,232,0.4);
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  button.clear:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* QUICK CHIPS */
+  .quick-section { margin-top: 28px; animation: fadeUp 0.6s 0.6s ease both; }
+
+  .quick-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.3);
+    margin-bottom: 10px;
+  }
+
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    background: transparent;
+    border: 1px solid rgba(255,107,0,0.25);
+    border-radius: 20px;
+    color: rgba(245,240,232,0.5);
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .chip:hover { border-color: var(--orange); color: var(--orange); background: rgba(255,107,0,0.05); }
+
+  /* CORNER DECORATIONS */
+  .corner {
+    position: absolute;
+    width: 14px; height: 14px;
+    border-color: var(--orange);
+    border-style: solid;
+    opacity: 0.6;
+  }
+  .corner-tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .corner-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .corner-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .corner-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  /* FOOTER */
+  .footer-quote {
+    text-align: center;
+    margin-top: 50px;
+    padding-top: 30px;
+    border-top: 1px solid rgba(255,107,0,0.1);
+    animation: fadeUp 0.6s 0.7s ease both;
+  }
+
+  .footer-quote blockquote {
+    font-family: 'Bangers', cursive;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: rgba(255,107,0,0.4);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .pop { animation: popIn 0.4s ease both; }
+
+  @media (max-width: 500px) {
+    .title { font-size: 52px; }
+    .avatar-panel { flex-direction: column; text-align: center; }
+    .btn-row { flex-direction: column; }
+    button.clear { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-tag">Hidden Leaf Village × Motivational Jutsu</div>
+    <h1 class="title">NARUTO<span>'S</span><br>DOJO</h1>
+    <p class="subtitle">Tell me your problem. I'll never give up on you.</p>
+    <div class="spiral">🍥</div>
+  </header>
+
+  <div class="avatar-panel">
+    <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+    <div class="avatar">
+      <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="40" cy="38" r="28" fill="#FFCC88" stroke="#CC7700" stroke-width="2"/>
+        <path d="M16 22 Q18 10 25 8 Q28 18 24 22Z" fill="#FFD700"/>
+        <path d="M24 14 Q28 2 36 4 Q36 16 30 18Z" fill="#FFD700"/>
+        <path d="M34 8 Q40 0 46 4 Q44 14 38 14Z" fill="#FFD700"/>
+        <path d="M44 10 Q52 2 58 8 Q54 16 48 16Z" fill="#FFD700"/>
+        <path d="M54 18 Q62 12 65 20 Q60 24 56 22Z" fill="#FFD700"/>
+        <rect x="12" y="20" width="56" height="10" rx="2" fill="#1a3a7a" stroke="#4466cc" stroke-width="1"/>
+        <rect x="28" y="22" width="24" height="6" rx="1" fill="#8899cc" opacity="0.4"/>
+        <circle cx="40" cy="25" r="3" fill="none" stroke="#aabbdd" stroke-width="1"/>
+        <path d="M40 22 L40 28 M37 25 L43 25" stroke="#aabbdd" stroke-width="1"/>
+        <ellipse cx="31" cy="40" rx="5" ry="4.5" fill="white"/>
+        <ellipse cx="49" cy="40" rx="5" ry="4.5" fill="white"/>
+        <circle cx="32" cy="40" r="3" fill="#1a6b1a"/>
+        <circle cx="50" cy="40" r="3" fill="#1a6b1a"/>
+        <circle cx="33" cy="39" r="1" fill="black"/>
+        <circle cx="51" cy="39" r="1" fill="black"/>
+        <circle cx="34" cy="38" r="0.8" fill="white" opacity="0.8"/>
+        <circle cx="52" cy="38" r="0.8" fill="white" opacity="0.8"/>
+        <path d="M27 35 Q31 33 35 35" stroke="#CC7700" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M45 35 Q49 33 53 35" stroke="#CC7700" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <line x1="14" y1="42" x2="26" y2="44" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="14" y1="46" x2="26" y2="46" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="14" y1="50" x2="26" y2="48" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="54" y1="44" x2="66" y2="42" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="54" y1="46" x2="66" y2="46" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="54" y1="48" x2="66" y2="50" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="40" cy="47" r="2" fill="#e0a060" opacity="0.5"/>
+        <path d="M32 54 Q40 62 48 54" stroke="#CC5500" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M35 54 Q40 59 45 54" fill="#FF8888" opacity="0.5"/>
+      </svg>
+    </div>
+    <div>
+      <div class="naruto-name">NARUTO UZUMAKI</div>
+      <div class="naruto-role">Future Hokage · #1 Most Unpredictable Ninja</div>
+      <div><span class="status-dot"></span><span class="status-text">Ready to motivate you, dattebayo!</span></div>
+    </div>
+  </div>
+
+  <div class="response-area" id="responseArea">
+    <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+    <div class="response-placeholder" id="placeholder">
+      <span class="big">BELIEVE IT!</span>
+      Tell me what's on your mind and I'll fire back with my ninja way!
+    </div>
+    <div class="loading" id="loading">
+      <div class="ramen-spin">🍜</div>
+      <div class="loading-text">CHARGING CHAKRA...</div>
+    </div>
+    <div class="response-text" id="responseText"></div>
+  </div>
+
+  <div class="input-section">
+    <label class="input-label" for="userInput">⚡ What's your problem?</label>
+    <textarea
+      id="userInput"
+      rows="4"
+      placeholder="e.g. I feel like giving up on my studies... everyone else seems smarter than me..."
+      maxlength="500"
+    ></textarea>
+    <div class="btn-row">
+      <button class="submit" id="submitBtn" onclick="askNaruto()">🍥 BELIEVE IT — HIT ME!</button>
+      <button class="clear" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div class="quick-section">
+    <div class="quick-label">Quick Prompts ↓ tap to fill</div>
+    <div class="quick-chips">
+      <button class="chip" onclick="fillPrompt('I feel like giving up on my dream')">😔 Giving up</button>
+      <button class="chip" onclick="fillPrompt('I failed my exam and I feel worthless')">📚 Exam failure</button>
+      <button class="chip" onclick="fillPrompt('Nobody believes in me')">💔 No one believes in me</button>
+      <button class="chip" onclick="fillPrompt('I feel like I am not good enough')">😞 Not good enough</button>
+      <button class="chip" onclick="fillPrompt('I keep making the same mistakes')">🔄 Repeating mistakes</button>
+      <button class="chip" onclick="fillPrompt('I am scared to start something new')">😰 Fear of starting</button>
+    </div>
+  </div>
+
+  <div class="footer-quote">
+    <blockquote>"I NEVER GO BACK ON MY WORD — THAT'S MY NINJA WAY!"</blockquote>
+  </div>
+
+</div>
+
+<script>
+  async function askNaruto() {
+    const input = document.getElementById('userInput').value.trim();
+    if (!input) { alert("Oi! Tell me what's bothering you first, dattebayo! 🍥"); return; }
+
+    const btn = document.getElementById('submitBtn');
+    const placeholder = document.getElementById('placeholder');
+    const loading = document.getElementById('loading');
+    const responseText = document.getElementById('responseText');
+    const responseArea = document.getElementById('responseArea');
+
+    btn.disabled = true;
+    placeholder.style.display = 'none';
+    responseText.classList.remove('visible', 'pop');
+    loading.classList.add('visible');
+    responseArea.classList.add('active');
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: input })
+      });
+
+      const data = await res.json();
+      const text = data.reply || "Oi! Something went wrong... try again, dattebayo!";
+
+      loading.classList.remove('visible');
+      responseText.classList.add('visible', 'pop');
+      typeWriter(responseText, text);
+
+    } catch (err) {
+      loading.classList.remove('visible');
+      responseText.classList.add('visible');
+      responseText.textContent = "Oi! My chakra network hit a snag! Check your connection and try again! 🍥";
+      console.error(err);
+    }
+
+    btn.disabled = false;
+  }
+
+  function typeWriter(el, text) {
+    el.innerHTML = '';
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    el.appendChild(cursor);
+    const interval = setInterval(() => {
+      if (i < text.length) {
+        el.insertBefore(document.createTextNode(text[i]), cursor);
+        i++;
+      } else {
+        clearInterval(interval);
+        cursor.remove();
+      }
+    }, 22);
+  }
+
+  function clearAll() {
+    document.getElementById('userInput').value = '';
+    document.getElementById('responseText').classList.remove('visible', 'pop');
+    document.getElementById('responseText').innerHTML = '';
+    document.getElementById('placeholder').style.display = 'block';
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('responseArea').classList.remove('active');
+  }
+
+  function fillPrompt(text) {
+    document.getElementById('userInput').value = text;
+    document.getElementById('userInput').focus();
+  }
+
+  document.getElementById('userInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.ctrlKey) askNaruto();
+  });
+</script>
+</body>
+</html>
