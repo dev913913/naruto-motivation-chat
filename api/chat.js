@@ -1,8 +1,9 @@
 const GEMINI_MODELS = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
+  "gemini-3.1-flash-lite-preview", // 500 RPD — best instruction following, primary 🥇
+  "gemini-3-flash-preview",        // 20 RPD — highest intelligence 🥈
+  "gemini-2.5-flash-lite",         // 20 RPD — proven stable, confirmed working 🥉
+  "gemma-3-27b-it",                // 14,400 RPD — massive quota, last resort
 ];
-
 const SYSTEM_PROMPT = `You are Naruto Uzumaki from the Naruto anime series, speaking exactly like the English dub voice. You are a passionate, loud, enthusiastic motivator who never gives up.
 
 YOUR VOICE & PERSONALITY:
