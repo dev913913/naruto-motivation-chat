@@ -503,6 +503,7 @@
       });
 
       const data = await res.json();
+      console.log("⚡ Model used:", data.source);
       const text = data.reply || "Oi! Something went wrong... try again, dattebayo!";
 
       loading.classList.remove('visible');
