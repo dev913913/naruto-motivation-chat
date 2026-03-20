@@ -18,6 +18,10 @@ YOUR VOICE & PERSONALITY:
 - Sound like you're about to run headfirst into battle.`;
 
 async function tryGemini(message) {
+  if (!process.env.GEMINI_API_KEY) {
+    return null;
+  }
+
   for (const model of GEMINI_MODELS) {
     try {
       const res = await fetch(
@@ -28,44 +32,64 @@ async function tryGemini(message) {
           body: JSON.stringify({
             system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents: [{ parts: [{ text: message }] }],
-            generationConfig: { maxOutputTokens: 1024, temperature: 0.9 }
-          })
+            generationConfig: { maxOutputTokens: 1024, temperature: 0.9 },
+          }),
         }
       );
+
+      if (!res.ok) {
+        continue;
+      }
+
       const data = await res.json();
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) return { text, source: `gemini:${model}` };
-    } catch (err) {
+      if (text) {
+        return { text, source: `gemini:${model}` };
+      }
+    } catch {
       continue;
     }
   }
+
   return null;
 }
 
 async function tryGroq(message) {
+  if (!process.env.GROQ_API_KEY) {
+    return null;
+  }
+
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
         model: "llama3-8b-8192",
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: message }
+          { role: "user", content: message },
         ],
         max_tokens: 1024,
-        temperature: 0.9
-      })
+        temperature: 0.9,
+      }),
     });
+
+    if (!res.ok) {
+      return null;
+    }
+
     const data = await res.json();
     const text = data.choices?.[0]?.message?.content;
-    if (text) return { text, source: "groq:llama3" };
-  } catch (err) {
+    if (text) {
+      return { text, source: "groq:llama3" };
+    }
+  } catch {
     return null;
   }
+
   return null;
 }
 
@@ -74,80 +98,28 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { message } = req.body;
+  const { message } = req.body || {};
   if (!message) {
     return res.status(400).json({ error: "No message provided" });
   }
 
   const geminiResult = await tryGemini(message);
   if (geminiResult) {
-    return res.status(200).json({ reply: geminiResult.text, source: geminiResult.source });
-  }
-
-  const groqResult = await tryGroq(message);
-  if (groqResult) {
-    return res.status(200).json({ reply: groqResult.text, source: groqResult.source });
-  }
-
-  return res.status(500).json({ error: "All models failed. Try again in a moment, dattebayo!" });
-        }      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) return { text, source: `gemini:${model}` };
-    } catch (err) {
-      continue;
-    }
-  }
-  return null;
-}
-
-async function tryGroq(message) {
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: "llama3-8b-8192",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: message }
-        ],
-        max_tokens: 1024,
-        temperature: 0.9
-      })
+    return res.status(200).json({
+      reply: geminiResult.text,
+      source: geminiResult.source,
     });
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content;
-    if (text) return { text, source: "groq:llama3" };
-  } catch (err) {
-    return null;
-  }
-  return null;
-}
-
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { message } = req.body;
-  if (!message) {
-    return res.status(400).json({ error: "No message provided" });
-  }
-
-  // Try Gemini first
-  const geminiResult = await tryGemini(message);
-  if (geminiResult) {
-    return res.status(200).json({ reply: geminiResult.text, source: geminiResult.source });
-  }
-
-  // Fallback to Groq
   const groqResult = await tryGroq(message);
   if (groqResult) {
-    return res.status(200).json({ reply: groqResult.text, source: groqResult.source });
+    return res.status(200).json({
+      reply: groqResult.text,
+      source: groqResult.source,
+    });
   }
 
-  // All failed
-  return res.status(500).json({ error: "All models failed. Try again in a moment, dattebayo!" });
+  return res
+    .status(500)
+    .json({ error: "All models failed. Try again in a moment, dattebayo!" });
 }
