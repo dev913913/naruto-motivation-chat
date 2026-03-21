@@ -288,6 +288,17 @@
 
   button.clear:hover { border-color: var(--orange); color: var(--orange); }
 
+  .input-hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: rgba(245,240,232,0.35);
+    letter-spacing: 0.5px;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .input-hint { display: none; }
+  }
+
   /* QUICK CHIPS */
   .quick-section { margin-top: 28px; animation: fadeUp 0.6s 0.6s ease both; }
 
@@ -458,6 +469,7 @@
       <button class="submit" id="submitBtn" onclick="askNaruto()">🍥 BELIEVE IT — HIT ME!</button>
       <button class="clear" onclick="clearAll()">Clear</button>
     </div>
+    <div class="input-hint">Tip: Press <strong>Ctrl + Enter</strong> to send · press <strong>Alt + R</strong> for a random prompt.</div>
   </div>
 
   <div class="quick-section">
@@ -469,6 +481,7 @@
       <button class="chip" onclick="fillPrompt('I feel like I am not good enough')">😞 Not good enough</button>
       <button class="chip" onclick="fillPrompt('I keep making the same mistakes')">🔄 Repeating mistakes</button>
       <button class="chip" onclick="fillPrompt('I am scared to start something new')">😰 Fear of starting</button>
+      <button class="chip" onclick="fillRandomPrompt()">🎲 Random struggle</button>
     </div>
   </div>
 
@@ -479,6 +492,15 @@
 </div>
 
 <script>
+  const RANDOM_PROMPTS = [
+    'I keep comparing myself to everyone and it drains me.',
+    'I started strong but I keep losing momentum every week.',
+    'I want to build confidence, but fear keeps winning.',
+    'I feel behind in life and I do not know how to catch up.',
+    'I am scared that one failure means I am not meant for this.',
+    'I work hard, but my progress feels invisible.'
+  ];
+
   async function askNaruto() {
     const input = document.getElementById('userInput').value.trim();
     if (!input) { alert("Oi! Tell me what's bothering you first, dattebayo! 🍥"); return; }
@@ -551,9 +573,22 @@
     document.getElementById('userInput').focus();
   }
 
+  function fillRandomPrompt() {
+    const pick = RANDOM_PROMPTS[Math.floor(Math.random() * RANDOM_PROMPTS.length)];
+    fillPrompt(pick);
+  }
+
   document.getElementById('userInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter' && e.ctrlKey) askNaruto();
   });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+      e.preventDefault();
+      fillRandomPrompt();
+    }
+  });
+
 </script>
 </body>
 </html>
