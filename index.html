@@ -295,6 +295,34 @@
     letter-spacing: 0.5px;
   }
 
+  .mobile-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mobile-action-btn {
+    background: rgba(255,107,0,0.08);
+    border: 1px solid rgba(255,107,0,0.35);
+    border-radius: 999px;
+    color: var(--orange);
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+
+  .mobile-action-btn:active {
+    transform: scale(0.98);
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .input-hint { display: none; }
+  }
+
   /* QUICK CHIPS */
   .quick-section { margin-top: 28px; animation: fadeUp 0.6s 0.6s ease both; }
 
@@ -466,6 +494,9 @@
       <button class="clear" onclick="clearAll()">Clear</button>
     </div>
     <div class="input-hint">Tip: Press <strong>Ctrl + Enter</strong> to send · press <strong>Alt + R</strong> for a random prompt.</div>
+    <div class="mobile-actions">
+      <button class="mobile-action-btn" type="button" onclick="fillRandomPrompt()">🎲 Random prompt</button>
+    </div>
   </div>
 
   <div class="quick-section">
@@ -584,6 +615,7 @@
       fillRandomPrompt();
     }
   });
+
 </script>
 </body>
 </html>
