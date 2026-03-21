@@ -212,6 +212,14 @@
     animation: flicker 1.5s ease infinite;
   }
 
+  .shuriken {
+    font-size: 20px;
+    width: 100%;
+    text-align: left;
+    animation: shurikenFly 1.1s linear infinite;
+    filter: drop-shadow(0 0 8px rgba(255,107,0,0.45));
+  }
+
   /* INPUT */
   .input-section { animation: fadeUp 0.6s 0.5s ease both; }
 
@@ -293,30 +301,6 @@
     font-size: 12px;
     color: rgba(245,240,232,0.35);
     letter-spacing: 0.5px;
-  }
-
-  .mobile-actions {
-    margin-top: 10px;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .mobile-action-btn {
-    background: rgba(255,107,0,0.08);
-    border: 1px solid rgba(255,107,0,0.35);
-    border-radius: 999px;
-    color: var(--orange);
-    font-family: 'Nunito', sans-serif;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.6px;
-    padding: 7px 12px;
-    cursor: pointer;
-  }
-
-  .mobile-action-btn:active {
-    transform: scale(0.98);
   }
 
   @media (hover: none), (pointer: coarse) {
@@ -404,6 +388,12 @@
     100% { transform: scale(1); opacity: 1; }
   }
 
+  @keyframes shurikenFly {
+    0% { transform: translateX(0) rotate(0deg); opacity: 0.2; }
+    15% { opacity: 1; }
+    100% { transform: translateX(calc(100% - 24px)) rotate(540deg); opacity: 0.7; }
+  }
+
   .pop { animation: popIn 0.4s ease both; }
 
   @media (max-width: 500px) {
@@ -477,6 +467,7 @@
     <div class="loading" id="loading">
       <div class="ramen-spin">🍜</div>
       <div class="loading-text">CHARGING CHAKRA...</div>
+      <div class="shuriken" aria-hidden="true">✦</div>
     </div>
     <div class="response-text" id="responseText"></div>
   </div>
@@ -494,9 +485,6 @@
       <button class="clear" onclick="clearAll()">Clear</button>
     </div>
     <div class="input-hint">Tip: Press <strong>Ctrl + Enter</strong> to send · press <strong>Alt + R</strong> for a random prompt.</div>
-    <div class="mobile-actions">
-      <button class="mobile-action-btn" type="button" onclick="fillRandomPrompt()">🎲 Random prompt</button>
-    </div>
   </div>
 
   <div class="quick-section">
