@@ -83,7 +83,7 @@ The current model is `gemini-2.5-flash`. If responses stop working in the future
 
 - Gemini free tier: **1,500 requests/day**, **1M tokens/day**
 - No rate limiting on the site yet (planned for future)
-- No response history saved (each prompt is independent)
+- Response history is saved locally in the browser (not shared across devices)
 
 ---
 
