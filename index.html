@@ -501,6 +501,7 @@
 </div>
 
 <script>
+  let conversationHistory = [];
   const RANDOM_PROMPTS = [
     'I keep comparing myself to everyone and it drains me.',
     'I started strong but I keep losing momentum every week.',
@@ -537,6 +538,9 @@
       console.log("⚡ Model used:", data.source);
       const text = data.reply || "Oi! Something went wrong... try again, dattebayo!";
 
+      conversationHistory.push({ role: 'user', text: input });
+      conversationHistory.push({ role: 'assistant', text: text });
+      
       loading.classList.remove('visible');
       responseText.classList.add('visible', 'pop');
       typeWriter(responseText, text);
@@ -569,6 +573,7 @@
   }
 
   function clearAll() {
+     conversationHistory = [];
     document.getElementById('userInput').value = '';
     document.getElementById('responseText').classList.remove('visible', 'pop');
     document.getElementById('responseText').innerHTML = '';
