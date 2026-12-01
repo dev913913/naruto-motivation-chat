@@ -21,6 +21,7 @@ const MAX_INPUT_CHARS = 500;
 const MAX_OUTPUT_TOKENS = 1024;   // room for "thinking" on Gemini 3 / gpt-oss; the prompt keeps replies short
 const MODEL_TIMEOUT_MS = 12000;   // per model, so one slow model can't eat the whole request
 const TOTAL_BUDGET_MS = 26000;    // stop trying more models before Vercel's 30s limit
+const RATE_LIMIT_TIMEOUT_MS = 1500; // Upstash must answer fast, or we fall back to memory
 const RATE_LIMIT = 8;             // requests...
 const RATE_WINDOW_SEC = 60;       // ...per this many seconds, per IP
 const DAILY_LIMIT = 60;           // requests per IP per day
@@ -66,6 +67,24 @@ const CRISIS_REPLY =
   "call Tele-MANAS on 14416 (free, 24x7, India), or reach out to someone you trust right now. " +
   "If you're in immediate danger, call 112. I'm not giving up on you. Please reach out today.";
 
+// ---------- timed HTTP ----------
+// The timer covers the whole exchange, including reading the body, so a server
+// that sends headers and then stalls can't hold us past `ms`. Aborting also
+// cancels the underlying request.
+async function timedRequest(url, options, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { /* not JSON */ }
+    return { ok: res.ok, status: res.status, text, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // ---------- rate limiting ----------
 const memHits = new Map(); // ip -> { hits: [timestamps], day, dayCount }
 
@@ -87,20 +106,25 @@ function memLimit(ip) {
 }
 
 async function upstashIncr(key, ttlSec) {
-  const res = await fetch(`${process.env.UPSTASH_REDIS_REST_URL}/pipeline`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`,
-      "Content-Type": "application/json",
+  const res = await timedRequest(
+    `${process.env.UPSTASH_REDIS_REST_URL}/pipeline`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", key],
+        ["EXPIRE", key, String(ttlSec), "NX"],
+      ]),
     },
-    body: JSON.stringify([
-      ["INCR", key],
-      ["EXPIRE", key, String(ttlSec), "NX"],
-    ]),
-  });
-  if (!res.ok) throw new Error("upstash " + res.status);
-  const data = await res.json();
-  return Number(data[0].result);
+    RATE_LIMIT_TIMEOUT_MS
+  );
+  if (!res.ok) throw new Error("upstash HTTP " + res.status);
+  const count = Number(res.data?.[0]?.result);
+  if (!Number.isFinite(count)) throw new Error("upstash bad response");
+  return count;
 }
 
 async function allowRequest(ip) {
@@ -127,15 +151,6 @@ function getIp(req) {
 }
 
 // ---------- AI providers ----------
-async function fetchWithTimeout(url, options, ms) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function callGemini(model, message, timeoutMs) {
   const isGemma = model.startsWith("gemma");
@@ -162,7 +177,7 @@ async function callGemini(model, message, timeoutMs) {
     ];
   }
 
-  const res = await fetchWithTimeout(
+  const res = await timedRequest(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
@@ -172,11 +187,9 @@ async function callGemini(model, message, timeoutMs) {
     },
     timeoutMs
   );
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`gemini:${model} HTTP ${res.status}: ${errText.slice(0, 200)}`);
-  }
-  const data = await res.json();
+  if (!res.ok) throw new Error(`gemini:${model} HTTP ${res.status}: ${res.text.slice(0, 200)}`);
+  const data = res.data;
+  if (!data) throw new Error(`gemini:${model} returned invalid JSON`);
   const text = (data.candidates?.[0]?.content?.parts || [])
     .filter((p) => !p.thought)
     .map((p) => p.text || "")
@@ -190,7 +203,7 @@ async function callGemini(model, message, timeoutMs) {
 }
 
 async function callGroq(message, timeoutMs) {
-  const res = await fetchWithTimeout(
+  const res = await timedRequest(
     "https://api.groq.com/openai/v1/chat/completions",
     {
       method: "POST",
@@ -211,12 +224,8 @@ async function callGroq(message, timeoutMs) {
     },
     timeoutMs
   );
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`groq HTTP ${res.status}: ${errText.slice(0, 200)}`);
-  }
-  const data = await res.json();
-  const text = data.choices?.[0]?.message?.content?.trim();
+  if (!res.ok) throw new Error(`groq HTTP ${res.status}: ${res.text.slice(0, 200)}`);
+  const text = res.data?.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error("groq returned no text");
   return text;
 }
@@ -257,13 +266,14 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply: CRISIS_REPLY, crisis: true, source: "safety" });
   }
 
+  // The overall deadline starts here, so time spent on rate limiting counts.
+  const started = Date.now();
+  const timeLeft = () => TOTAL_BUDGET_MS - (Date.now() - started);
+
   if (!(await allowRequest(getIp(req)))) {
     res.setHeader("Retry-After", String(RATE_WINDOW_SEC));
     return res.status(429).json({ error: "Too many requests" });
   }
-
-  const started = Date.now();
-  const timeLeft = () => TOTAL_BUDGET_MS - (Date.now() - started);
 
   if (process.env.GEMINI_API_KEY) {
     for (const model of GEMINI_MODELS) {
