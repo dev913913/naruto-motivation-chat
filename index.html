@@ -2,18 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Naruto's Dojo 🍥</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Naruto's Dojo 🍥 Motivation when you need it</title>
+<meta name="description" content="Share what's bothering you and get a burst of never-give-up motivation, Naruto style. Free, fun, and anonymous." />
+<meta name="theme-color" content="#0a0a0a" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Naruto's Dojo 🍥" />
+<meta property="og:description" content="Tell Naruto your problem. He'll never give up on you, dattebayo!" />
+<meta property="og:url" content="https://naruto-motivation-chat.vercel.app/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍥</text></svg>" />
+
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MPWKXBP25Z"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-
   gtag('config', 'G-MPWKXBP25Z');
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
 <style>
   :root {
     --orange: #FF6B00;
@@ -23,15 +34,21 @@
     --panel: #1a1a1a;
     --white: #F5F0E8;
     --cream: #FFF3E0;
+    --muted: rgba(245,240,232,0.65);
+    --faint: rgba(245,240,232,0.55);
+    --teal: #4fd1c5;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
+  html { -webkit-text-size-adjust: 100%; }
+
   body {
     background: var(--black);
     color: var(--white);
-    font-family: 'Nunito', sans-serif;
+    font-family: 'Nunito', system-ui, sans-serif;
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
   }
 
@@ -48,12 +65,30 @@
     z-index: 0;
   }
 
+  .sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0;
+  }
+
+  .skip-link {
+    position: absolute; left: 12px; top: -60px;
+    background: var(--orange); color: var(--black);
+    padding: 10px 14px; border-radius: 4px; font-weight: 900;
+    z-index: 10; text-decoration: none;
+  }
+  .skip-link:focus { top: 12px; }
+
+  :focus-visible { outline: 3px solid var(--orange-bright); outline-offset: 3px; }
+
   .container {
     position: relative;
     z-index: 1;
     max-width: 860px;
     margin: 0 auto;
-    padding: 20px 20px 60px;
+    padding: 20px 16px 60px;
   }
 
   /* HEADER */
@@ -61,11 +96,10 @@
 
   .header-tag {
     font-family: 'Bangers', cursive;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 5px;
     color: var(--orange);
     text-transform: uppercase;
-    opacity: 0.8;
     animation: fadeUp 0.6s ease both;
   }
 
@@ -84,7 +118,7 @@
 
   .subtitle {
     font-size: 14px;
-    color: rgba(245,240,232,0.5);
+    color: var(--muted);
     letter-spacing: 2px;
     text-transform: uppercase;
     animation: fadeUp 0.6s 0.2s ease both;
@@ -121,7 +155,7 @@
     background: linear-gradient(90deg, var(--orange), var(--orange-bright), var(--orange));
   }
 
-  .avatar svg { width: 80px; height: 80px; filter: drop-shadow(0 0 12px rgba(255,107,0,0.6)); }
+  .avatar svg { width: 80px; height: 80px; filter: drop-shadow(0 0 12px rgba(255,107,0,0.6)); display: block; }
 
   .naruto-name {
     font-family: 'Bangers', cursive;
@@ -133,10 +167,10 @@
 
   .naruto-role {
     font-size: 11px;
-    color: rgba(245,240,232,0.4);
+    color: var(--faint);
     letter-spacing: 2px;
     text-transform: uppercase;
-    margin: 2px 0 10px;
+    margin: 4px 0 10px;
   }
 
   .status-dot {
@@ -148,8 +182,9 @@
     box-shadow: 0 0 8px #00ff88;
     animation: pulse 2s ease infinite;
   }
+  .status-dot.busy { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
 
-  .status-text { font-size: 12px; color: rgba(245,240,232,0.6); }
+  .status-text { font-size: 12px; color: var(--muted); }
 
   /* RESPONSE AREA */
   .response-area {
@@ -160,11 +195,13 @@
     margin: 0 0 24px;
     min-height: 130px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     position: relative;
     animation: fadeUp 0.6s 0.4s ease both;
     transition: border-color 0.3s;
+    scroll-margin-top: 16px;
   }
 
   .response-area.active {
@@ -172,9 +209,11 @@
     box-shadow: 0 0 20px rgba(255,107,0,0.1);
   }
 
+  .response-area.crisis { border-color: var(--teal); box-shadow: 0 0 20px rgba(79,209,197,0.15); }
+
   .response-placeholder {
     text-align: center;
-    color: rgba(245,240,232,0.2);
+    color: var(--faint);
     font-size: 14px;
     letter-spacing: 1px;
   }
@@ -183,7 +222,7 @@
     font-family: 'Bangers', cursive;
     font-size: 28px;
     display: block;
-    color: rgba(255,107,0,0.15);
+    color: rgba(255,107,0,0.6);
     letter-spacing: 3px;
   }
 
@@ -192,11 +231,12 @@
     line-height: 1.75;
     color: var(--cream);
     font-weight: 700;
-    display: none;
     width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
-  .response-text.visible { display: block; }
+  .response-text.error { color: #ffb38a; }
 
   .cursor {
     display: inline-block;
@@ -207,9 +247,46 @@
     animation: blink 0.7s step-end infinite;
   }
 
+  .response-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .mini-btn {
+    background: transparent;
+    border: 1px solid rgba(255,107,0,0.45);
+    border-radius: 20px;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    min-height: 36px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mini-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+  .help-box {
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--teal);
+    border-radius: 4px;
+    background: rgba(79,209,197,0.07);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--white);
+  }
+  .help-box a { color: var(--teal); font-weight: 900; }
+
+  [hidden] { display: none !important; }
+
   /* LOADING */
-  .loading { display: none; flex-direction: column; align-items: center; gap: 12px; }
-  .loading.visible { display: flex; }
+  .loading { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
   .ramen-spin { font-size: 32px; animation: spin 0.6s linear infinite; }
 
@@ -241,20 +318,35 @@
     border-radius: 4px;
     color: var(--white);
     font-family: 'Nunito', sans-serif;
-    font-size: 15px;
+    font-size: 16px; /* 16px stops iPhone auto-zoom */
     font-weight: 700;
     padding: 16px 18px;
-    resize: none;
+    resize: vertical;
+    min-height: 120px;
+    max-height: 320px;
     outline: none;
     transition: border-color 0.3s, box-shadow 0.3s;
     line-height: 1.6;
   }
 
-  textarea::placeholder { color: rgba(245,240,232,0.2); font-weight: 400; }
+  textarea::placeholder { color: rgba(245,240,232,0.45); font-weight: 400; }
   textarea:focus { border-color: var(--orange); box-shadow: 0 0 20px rgba(255,107,0,0.15); }
+  textarea[aria-invalid="true"] { border-color: #ff8a65; }
+
+  .input-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    min-height: 20px;
+    font-size: 13px;
+  }
+  .input-error { color: #ffab91; font-weight: 700; }
+  .char-count { color: var(--faint); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .char-count.near { color: var(--orange-bright); }
 
   /* BUTTONS */
-  .btn-row { display: flex; gap: 12px; margin-top: 14px; align-items: center; }
+  .btn-row { display: flex; gap: 12px; margin-top: 10px; align-items: stretch; }
 
   button.submit {
     flex: 1;
@@ -271,20 +363,20 @@
     box-shadow: 0 4px 0 var(--red), 0 0 20px rgba(255,107,0,0.3);
   }
 
-  button.submit:hover {
+  button.submit:hover:not(:disabled) {
     background: var(--orange-bright);
     transform: translateY(-2px);
     box-shadow: 0 6px 0 var(--red), 0 0 30px rgba(255,107,0,0.5);
   }
 
-  button.submit:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--red); }
-  button.submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  button.submit:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--red); }
+  button.submit:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
   button.clear {
     background: transparent;
-    border: 2px solid rgba(255,107,0,0.3);
+    border: 2px solid rgba(255,107,0,0.4);
     border-radius: 4px;
-    color: rgba(245,240,232,0.4);
+    color: var(--muted);
     font-family: 'Nunito', sans-serif;
     font-size: 13px;
     font-weight: 700;
@@ -298,9 +390,9 @@
   button.clear:hover { border-color: var(--orange); color: var(--orange); }
 
   .input-hint {
-    margin-top: 8px;
+    margin-top: 10px;
     font-size: 12px;
-    color: rgba(245,240,232,0.35);
+    color: var(--faint);
     letter-spacing: 0.5px;
   }
 
@@ -312,10 +404,10 @@
   .quick-section { margin-top: 28px; animation: fadeUp 0.6s 0.6s ease both; }
 
   .quick-label {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 3px;
     text-transform: uppercase;
-    color: rgba(245,240,232,0.3);
+    color: var(--faint);
     margin-bottom: 10px;
   }
 
@@ -323,18 +415,41 @@
 
   .chip {
     background: transparent;
-    border: 1px solid rgba(255,107,0,0.25);
+    border: 1px solid rgba(255,107,0,0.4);
     border-radius: 20px;
-    color: rgba(245,240,232,0.5);
+    color: var(--muted);
     font-family: 'Nunito', sans-serif;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    padding: 6px 14px;
+    padding: 8px 14px;
+    min-height: 36px;
     cursor: pointer;
     transition: all 0.2s;
   }
 
   .chip:hover { border-color: var(--orange); color: var(--orange); background: rgba(255,107,0,0.05); }
+
+  /* HISTORY */
+  .history-section { margin-top: 32px; }
+  .history-section summary {
+    cursor: pointer;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--faint);
+    padding: 6px 0;
+  }
+  .history-list { list-style: none; margin-top: 10px; display: grid; gap: 10px; }
+  .history-item {
+    background: var(--panel);
+    border-left: 3px solid rgba(255,107,0,0.5);
+    padding: 12px 14px;
+    border-radius: 2px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .history-q { color: var(--orange); font-weight: 900; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .history-a { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 
   /* CORNER DECORATIONS */
   .corner {
@@ -350,20 +465,29 @@
   .corner-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
 
   /* FOOTER */
-  .footer-quote {
+  footer {
     text-align: center;
     margin-top: 50px;
     padding-top: 30px;
-    border-top: 1px solid rgba(255,107,0,0.1);
+    border-top: 1px solid rgba(255,107,0,0.15);
     animation: fadeUp 0.6s 0.7s ease both;
   }
 
-  .footer-quote blockquote {
+  footer blockquote {
     font-family: 'Bangers', cursive;
     font-size: 20px;
     letter-spacing: 2px;
-    color: rgba(255,107,0,0.4);
+    color: rgba(255,107,0,0.7);
   }
+
+  .disclaimer {
+    margin: 20px auto 0;
+    max-width: 560px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--faint);
+  }
+  .disclaimer a { color: var(--teal); font-weight: 700; }
 
   /* ANIMATIONS */
   @keyframes fadeUp {
@@ -384,123 +508,172 @@
     50% { opacity: 0.4; }
   }
   @keyframes popIn {
-    0% { transform: scale(0.8); opacity: 0; }
-    70% { transform: scale(1.05); }
+    0% { transform: scale(0.96); opacity: 0; }
+    70% { transform: scale(1.01); }
     100% { transform: scale(1); opacity: 1; }
   }
 
   .pop { animation: popIn 0.4s ease both; }
 
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
   @media (max-width: 500px) {
     .title { font-size: 52px; }
     .avatar-panel { flex-direction: column; text-align: center; }
+    .response-area { padding: 22px 18px; }
     .btn-row { flex-direction: column; }
     button.clear { width: 100%; }
   }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#userInput">Skip to the message box</a>
 <div class="container">
 
   <header>
     <div class="header-tag">Hidden Leaf Village × Motivational Jutsu</div>
     <h1 class="title">NARUTO<span>'S</span><br>DOJO</h1>
     <p class="subtitle">Tell me your problem. I'll never give up on you.</p>
-    <div class="spiral">🍥</div>
+    <div class="spiral" aria-hidden="true">🍥</div>
   </header>
 
-  <div class="avatar-panel">
-    <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
-    <div class="corner corner-bl"></div><div class="corner corner-br"></div>
-    <div class="avatar">
-      <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="40" cy="38" r="28" fill="#FFCC88" stroke="#CC7700" stroke-width="2"/>
-        <path d="M16 22 Q18 10 25 8 Q28 18 24 22Z" fill="#FFD700"/>
-        <path d="M24 14 Q28 2 36 4 Q36 16 30 18Z" fill="#FFD700"/>
-        <path d="M34 8 Q40 0 46 4 Q44 14 38 14Z" fill="#FFD700"/>
-        <path d="M44 10 Q52 2 58 8 Q54 16 48 16Z" fill="#FFD700"/>
-        <path d="M54 18 Q62 12 65 20 Q60 24 56 22Z" fill="#FFD700"/>
-        <rect x="12" y="20" width="56" height="10" rx="2" fill="#1a3a7a" stroke="#4466cc" stroke-width="1"/>
-        <rect x="28" y="22" width="24" height="6" rx="1" fill="#8899cc" opacity="0.4"/>
-        <circle cx="40" cy="25" r="3" fill="none" stroke="#aabbdd" stroke-width="1"/>
-        <path d="M40 22 L40 28 M37 25 L43 25" stroke="#aabbdd" stroke-width="1"/>
-        <ellipse cx="31" cy="40" rx="5" ry="4.5" fill="white"/>
-        <ellipse cx="49" cy="40" rx="5" ry="4.5" fill="white"/>
-        <circle cx="32" cy="40" r="3" fill="#1a6b1a"/>
-        <circle cx="50" cy="40" r="3" fill="#1a6b1a"/>
-        <circle cx="33" cy="39" r="1" fill="black"/>
-        <circle cx="51" cy="39" r="1" fill="black"/>
-        <circle cx="34" cy="38" r="0.8" fill="white" opacity="0.8"/>
-        <circle cx="52" cy="38" r="0.8" fill="white" opacity="0.8"/>
-        <path d="M27 35 Q31 33 35 35" stroke="#CC7700" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M45 35 Q49 33 53 35" stroke="#CC7700" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <line x1="14" y1="42" x2="26" y2="44" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="14" y1="46" x2="26" y2="46" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="14" y1="50" x2="26" y2="48" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="54" y1="44" x2="66" y2="42" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="54" y1="46" x2="66" y2="46" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="54" y1="48" x2="66" y2="50" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
-        <circle cx="40" cy="47" r="2" fill="#e0a060" opacity="0.5"/>
-        <path d="M32 54 Q40 62 48 54" stroke="#CC5500" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M35 54 Q40 59 45 54" fill="#FF8888" opacity="0.5"/>
-      </svg>
-    </div>
-    <div>
-      <div class="naruto-name">NARUTO UZUMAKI</div>
-      <div class="naruto-role">Future Hokage · #1 Most Unpredictable Ninja</div>
-      <div><span class="status-dot"></span><span class="status-text">Ready to motivate you, dattebayo!</span></div>
-    </div>
-  </div>
+  <main>
+    <section class="avatar-panel" aria-label="About Naruto">
+      <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+      <div class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" focusable="false">
+          <circle cx="40" cy="38" r="28" fill="#FFCC88" stroke="#CC7700" stroke-width="2"/>
+          <path d="M16 22 Q18 10 25 8 Q28 18 24 22Z" fill="#FFD700"/>
+          <path d="M24 14 Q28 2 36 4 Q36 16 30 18Z" fill="#FFD700"/>
+          <path d="M34 8 Q40 0 46 4 Q44 14 38 14Z" fill="#FFD700"/>
+          <path d="M44 10 Q52 2 58 8 Q54 16 48 16Z" fill="#FFD700"/>
+          <path d="M54 18 Q62 12 65 20 Q60 24 56 22Z" fill="#FFD700"/>
+          <rect x="12" y="20" width="56" height="10" rx="2" fill="#1a3a7a" stroke="#4466cc" stroke-width="1"/>
+          <rect x="28" y="22" width="24" height="6" rx="1" fill="#8899cc" opacity="0.4"/>
+          <circle cx="40" cy="25" r="3" fill="none" stroke="#aabbdd" stroke-width="1"/>
+          <path d="M40 22 L40 28 M37 25 L43 25" stroke="#aabbdd" stroke-width="1"/>
+          <ellipse cx="31" cy="40" rx="5" ry="4.5" fill="white"/>
+          <ellipse cx="49" cy="40" rx="5" ry="4.5" fill="white"/>
+          <circle cx="32" cy="40" r="3" fill="#1a6b1a"/>
+          <circle cx="50" cy="40" r="3" fill="#1a6b1a"/>
+          <circle cx="33" cy="39" r="1" fill="black"/>
+          <circle cx="51" cy="39" r="1" fill="black"/>
+          <circle cx="34" cy="38" r="0.8" fill="white" opacity="0.8"/>
+          <circle cx="52" cy="38" r="0.8" fill="white" opacity="0.8"/>
+          <path d="M27 35 Q31 33 35 35" stroke="#CC7700" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M45 35 Q49 33 53 35" stroke="#CC7700" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <line x1="14" y1="42" x2="26" y2="44" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="14" y1="46" x2="26" y2="46" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="14" y1="50" x2="26" y2="48" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="54" y1="44" x2="66" y2="42" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="54" y1="46" x2="66" y2="46" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="54" y1="48" x2="66" y2="50" stroke="#CC7700" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="40" cy="47" r="2" fill="#e0a060" opacity="0.5"/>
+          <path d="M32 54 Q40 62 48 54" stroke="#CC5500" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M35 54 Q40 59 45 54" fill="#FF8888" opacity="0.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="naruto-name">NARUTO UZUMAKI</div>
+        <div class="naruto-role">Future Hokage · #1 Most Unpredictable Ninja</div>
+        <div><span class="status-dot" id="statusDot" aria-hidden="true"></span><span class="status-text" id="statusText">Ready to motivate you, dattebayo!</span></div>
+      </div>
+    </section>
 
-  <div class="response-area" id="responseArea">
-    <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
-    <div class="corner corner-bl"></div><div class="corner corner-br"></div>
-    <div class="response-placeholder" id="placeholder">
-      <span class="big">BELIEVE IT!</span>
-      Tell me what's on your mind and I'll fire back with my ninja way!
-    </div>
-    <div class="loading" id="loading">
-      <div class="ramen-spin">🍜</div>
-      <div class="loading-text">CHARGING CHAKRA...</div>
-    </div>
-    <div class="response-text" id="responseText"></div>
-  </div>
+    <section class="response-area" id="responseArea" aria-label="Naruto's reply" tabindex="-1">
+      <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+      <div class="response-placeholder" id="placeholder">
+        <span class="big">BELIEVE IT!</span>
+        Tell me what's on your mind and I'll fire back with my ninja way!
+      </div>
+      <div class="loading" id="loading" hidden>
+        <div class="ramen-spin" aria-hidden="true">🍜</div>
+        <div class="loading-text">CHARGING CHAKRA...</div>
+      </div>
+      <!-- Visual typewriter text is hidden from screen readers; the full reply is announced via #srAnnounce. -->
+      <div class="response-text" id="responseText" aria-hidden="true" hidden></div>
+      <div class="help-box" id="helpBox" hidden>
+        You matter. If you are thinking about hurting yourself, please talk to someone now:
+        <strong>Tele-MANAS <a href="tel:14416">14416</a></strong> (free, 24x7, India) or call
+        <a href="tel:112">112</a> in an emergency. Outside India, contact your local emergency number.
+      </div>
+      <div class="response-actions" id="responseActions" hidden>
+        <button type="button" class="mini-btn" id="copyBtn">📋 Copy</button>
+        <button type="button" class="mini-btn" id="shareBtn" hidden>🔗 Share</button>
+      </div>
+    </section>
+    <div class="sr-only" id="srAnnounce" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <div class="input-section">
-    <label class="input-label" for="userInput">⚡ What's your problem?</label>
-    <textarea
-      id="userInput"
-      rows="4"
-      placeholder="e.g. I feel like giving up on my studies... everyone else seems smarter than me..."
-      maxlength="500"
-    ></textarea>
-    <div class="btn-row">
-      <button class="submit" id="submitBtn" onclick="askNaruto()">🍥 BELIEVE IT — HIT ME!</button>
-      <button class="clear" onclick="clearAll()">Clear</button>
-    </div>
-    <div class="input-hint">Tip: Press <strong>Ctrl + Enter</strong> to send · press <strong>Alt + R</strong> for a random prompt.</div>
-  </div>
+    <section class="input-section" aria-label="Your message">
+      <label class="input-label" for="userInput">⚡ What's your problem?</label>
+      <textarea
+        id="userInput"
+        rows="4"
+        placeholder="e.g. I feel like giving up on my studies... everyone else seems smarter than me..."
+        maxlength="500"
+        aria-describedby="inputError charCount"
+      ></textarea>
+      <div class="input-meta">
+        <span class="input-error" id="inputError" role="alert"></span>
+        <span class="char-count" id="charCount">0 / 500</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="submit" id="submitBtn">🍥 BELIEVE IT — HIT ME!</button>
+        <button type="button" class="clear" id="clearBtn">Clear</button>
+      </div>
+      <div class="input-hint" id="kbdHint">Tip: Press <strong>Ctrl + Enter</strong> to send · <strong>Alt + R</strong> for a random prompt.</div>
+    </section>
 
-  <div class="quick-section">
-    <div class="quick-label">Quick Prompts ↓ tap to fill</div>
-    <div class="quick-chips">
-      <button class="chip" onclick="fillPrompt('I feel like giving up on my dream')">😔 Giving up</button>
-      <button class="chip" onclick="fillPrompt('I failed my exam and I feel worthless')">📚 Exam failure</button>
-      <button class="chip" onclick="fillPrompt('Nobody believes in me')">💔 No one believes in me</button>
-      <button class="chip" onclick="fillPrompt('I feel like I am not good enough')">😞 Not good enough</button>
-      <button class="chip" onclick="fillPrompt('I keep making the same mistakes')">🔄 Repeating mistakes</button>
-      <button class="chip" onclick="fillPrompt('I am scared to start something new')">😰 Fear of starting</button>
-      <button class="chip" onclick="fillRandomPrompt()">🎲 Random struggle</button>
-    </div>
-  </div>
+    <section class="quick-section" aria-label="Quick prompts">
+      <div class="quick-label">Quick Prompts ↓ tap to fill</div>
+      <div class="quick-chips">
+        <button type="button" class="chip" data-prompt="I feel like giving up on my dream">😔 Giving up</button>
+        <button type="button" class="chip" data-prompt="I failed my exam and I feel like a failure">📚 Exam failure</button>
+        <button type="button" class="chip" data-prompt="Nobody believes in me">💔 No one believes in me</button>
+        <button type="button" class="chip" data-prompt="I feel like I am not good enough">😞 Not good enough</button>
+        <button type="button" class="chip" data-prompt="I keep making the same mistakes">🔄 Repeating mistakes</button>
+        <button type="button" class="chip" data-prompt="I am scared to start something new">😰 Fear of starting</button>
+        <button type="button" class="chip" data-random="1">🎲 Random struggle</button>
+      </div>
+    </section>
 
-  <div class="footer-quote">
+    <details class="history-section" id="historySection" hidden>
+      <summary>Earlier this session</summary>
+      <ul class="history-list" id="historyList"></ul>
+      <button type="button" class="mini-btn" id="clearHistoryBtn" style="margin-top:10px">Forget this session</button>
+    </details>
+  </main>
+
+  <footer>
     <blockquote>"I NEVER GO BACK ON MY WORD — THAT'S MY NINJA WAY!"</blockquote>
-  </div>
+    <p class="disclaimer">
+      A fan-made project for fun and encouragement, powered by AI. Replies can be wrong, and Naruto is not a counsellor.
+      If you're struggling, please talk to someone you trust or call
+      <a href="tel:14416">Tele-MANAS 14416</a> (India, free, 24x7).
+      Please don't share personal details like your full name, phone number, or address.
+    </p>
+  </footer>
 
 </div>
 
 <script>
+(function () {
+  'use strict';
+
+  const MAX_CHARS = 500;
+  const REQUEST_TIMEOUT_MS = 25000;
+  const TYPE_SPEED_MS = 22;
+  const HISTORY_KEY = 'narutoDojoHistory';
+  const HISTORY_MAX = 5;
+
   const RANDOM_PROMPTS = [
     'I keep comparing myself to everyone and it drains me.',
     'I started strong but I keep losing momentum every week.',
@@ -510,94 +683,342 @@
     'I work hard, but my progress feels invisible.'
   ];
 
+  // Client-side copy of the crisis check, so the helpline shows instantly
+  // even if the network is down. The server has its own check too.
+  const CRISIS_RE = /\b(kill|hang|hurt|harm|cut)\s+(my ?self|myself)\b(?!\s+(some\s+)?slack)|suicid|self[\s-]?harm|\b(end|take)\s+(my|my own)\s+life\b|\bwant\s+to\s+die\b|\bwanna\s+die\b|\bbetter\s+off\s+dead\b|\bno\s+reason\s+to\s+live\b|\bdon'?t\s+want\s+to\s+(live|be\s+alive|exist)\b|\b(marna|mar\s+jana|mar\s+jaun|mar\s+jaaun|khudkushi|aatmhatya|atmahatya)\b/i;
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    input: $('userInput'), submit: $('submitBtn'), clear: $('clearBtn'),
+    placeholder: $('placeholder'), loading: $('loading'), text: $('responseText'),
+    area: $('responseArea'), actions: $('responseActions'), copy: $('copyBtn'),
+    share: $('shareBtn'), help: $('helpBox'), announce: $('srAnnounce'),
+    error: $('inputError'), count: $('charCount'), statusDot: $('statusDot'),
+    statusText: $('statusText'), historySection: $('historySection'),
+    historyList: $('historyList'), clearHistory: $('clearHistoryBtn'), kbdHint: $('kbdHint')
+  };
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+  if (isMac) {
+    els.kbdHint.innerHTML = 'Tip: Press <strong>⌘ + Enter</strong> to send · <strong>Option + R</strong> for a random prompt.';
+  }
+
+  let typingTimer = null;
+  let busy = false;
+  let currentController = null;
+  let lastReply = '';
+  let requestId = 0;
+  let onScreenInHistory = false; // is the reply on screen also history[0]?
+
+  // ---------- helpers ----------
+  function setStatus(isBusy) {
+    els.statusDot.classList.toggle('busy', isBusy);
+    els.statusText.textContent = isBusy ? 'Thinking hard, dattebayo...' : 'Ready to motivate you, dattebayo!';
+  }
+
+  function showError(msg) {
+    els.error.textContent = msg;
+    els.input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
+  function updateCount() {
+    const n = els.input.value.length;
+    els.count.textContent = n + ' / ' + MAX_CHARS;
+    els.count.classList.toggle('near', n >= MAX_CHARS - 50);
+    if (n && els.error.textContent) showError('');
+  }
+
+  function stopTyping() {
+    if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+  }
+
+  function scrollToReply() {
+    const rect = els.area.getBoundingClientRect();
+    const fullyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
+    if (!fullyVisible) {
+      els.area.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
+  function typeWriter(el, text, onDone) {
+    stopTyping();
+    el.textContent = '';
+    if (reducedMotion) { el.textContent = text; if (onDone) onDone(); return; }
+    const chars = Array.from(text); // keeps emoji intact
+    const textNode = document.createTextNode('');
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    el.append(textNode, cursor);
+    let i = 0;
+    typingTimer = setInterval(() => {
+      if (i < chars.length) {
+        textNode.data += chars[i++];
+      } else {
+        stopTyping();
+        cursor.remove();
+        if (onDone) onDone();
+      }
+    }, TYPE_SPEED_MS);
+  }
+
+  function showReply(text, opts) {
+    opts = opts || {};
+    els.loading.hidden = true;
+    els.placeholder.hidden = true;
+    els.text.hidden = false;
+    els.text.classList.toggle('error', !!opts.error);
+    els.text.classList.remove('pop');
+    void els.text.offsetWidth; // restart animation
+    els.text.classList.add('pop');
+    els.help.hidden = !opts.crisis;
+    els.area.classList.toggle('crisis', !!opts.crisis);
+    els.actions.hidden = true;
+    lastReply = opts.error ? '' : text;
+    onScreenInHistory = false;
+    renderHistory();
+
+    // Announce the full reply once for screen readers.
+    els.announce.textContent = '';
+    setTimeout(() => { els.announce.textContent = text + (opts.crisis ? ' Tele-MANAS helpline: 14416.' : ''); }, 50);
+
+    typeWriter(els.text, text, () => {
+      if (!opts.error) els.actions.hidden = false;
+    });
+    scrollToReply();
+  }
+
+  // ---------- history (sessionStorage, optional) ----------
+  function loadHistory() {
+    try { return JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function saveHistory(list) {
+    try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) { /* storage blocked: ignore */ }
+  }
+  function renderHistory() {
+    const list = loadHistory();
+    // Show everything except the most recent entry (that one is on screen).
+    const older = onScreenInHistory ? list.slice(1) : list;
+    els.historyList.textContent = '';
+    older.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'history-item';
+      const q = document.createElement('div');
+      q.className = 'history-q';
+      q.textContent = '“' + item.q + '”';
+      const a = document.createElement('div');
+      a.className = 'history-a';
+      a.textContent = item.a;
+      li.append(q, a);
+      els.historyList.appendChild(li);
+    });
+    els.historySection.hidden = older.length === 0;
+  }
+  function addHistory(q, a) {
+    const list = loadHistory();
+    list.unshift({ q: q, a: a });
+    saveHistory(list.slice(0, HISTORY_MAX));
+    onScreenInHistory = true;
+    renderHistory();
+  }
+
+  // ---------- main ----------
   async function askNaruto() {
-    const input = document.getElementById('userInput').value.trim();
-    if (!input) { alert("Oi! Tell me what's bothering you first, dattebayo! 🍥"); return; }
+    if (busy) return;
+    const input = els.input.value.trim();
+    if (!input) {
+      showError("Oi! Tell me what's bothering you first, dattebayo! 🍥");
+      els.input.focus();
+      return;
+    }
+    if (input.length > MAX_CHARS) {
+      showError('Keep it under ' + MAX_CHARS + ' characters, please!');
+      return;
+    }
+    showError('');
 
-    const btn = document.getElementById('submitBtn');
-    const placeholder = document.getElementById('placeholder');
-    const loading = document.getElementById('loading');
-    const responseText = document.getElementById('responseText');
-    const responseArea = document.getElementById('responseArea');
+    busy = true;
+    const myId = ++requestId;
+    stopTyping();
+    els.submit.disabled = true;
+    els.submit.setAttribute('aria-busy', 'true');
+    els.placeholder.hidden = true;
+    els.text.hidden = true;
+    els.actions.hidden = true;
+    els.help.hidden = true;
+    els.area.classList.remove('crisis');
+    els.loading.hidden = false;
+    els.area.classList.add('active');
+    els.announce.textContent = 'Naruto is thinking...';
+    setStatus(true);
 
-    btn.disabled = true;
-    placeholder.style.display = 'none';
-    responseText.classList.remove('visible', 'pop');
-    loading.classList.add('visible');
-    responseArea.classList.add('active');
+    const localCrisis = CRISIS_RE.test(input);
+    const controller = new AbortController();
+    currentController = controller;
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: input })
+        body: JSON.stringify({ message: input }),
+        signal: controller.signal
       });
 
-      const data = await res.json();
-      console.log("⚡ Model used:", data.source);
-      const text = data.reply || "Oi! Something went wrong... try again, dattebayo!";
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (myId !== requestId) return; // a newer request or Clear replaced this one
 
-      loading.classList.remove('visible');
-      responseText.classList.add('visible', 'pop');
-      typeWriter(responseText, text);
-
-    } catch (err) {
-      loading.classList.remove('visible');
-      responseText.classList.add('visible');
-      responseText.textContent = "Oi! My chakra network hit a snag! Check your connection and try again! 🍥";
-      console.error(err);
-    }
-
-    btn.disabled = false;
-  }
-
-  function typeWriter(el, text) {
-    el.innerHTML = '';
-    let i = 0;
-    const cursor = document.createElement('span');
-    cursor.className = 'cursor';
-    el.appendChild(cursor);
-    const interval = setInterval(() => {
-      if (i < text.length) {
-        el.insertBefore(document.createTextNode(text[i]), cursor);
-        i++;
-      } else {
-        clearInterval(interval);
-        cursor.remove();
+      if (!res.ok) {
+        let msg;
+        if (res.status === 429) msg = "Whoa, too fast! Even ninjas need to catch their breath. Wait a minute and try again. 🍥";
+        else if (res.status === 413) msg = 'That message is a bit too long. Try shortening it!';
+        else msg = "Oi! My chakra network hit a snag. Try again in a moment! 🍥";
+        showReply(msg, { error: true, crisis: localCrisis });
+        return;
       }
-    }, 22);
+
+      const reply = data && typeof data.reply === 'string' && data.reply.trim()
+        ? data.reply.trim()
+        : "Oi! Something went wrong... try again, dattebayo!";
+      const crisis = !!(data && data.crisis) || localCrisis;
+      showReply(reply, { crisis: crisis });
+      if (!crisis) addHistory(input, reply); // keep crisis messages out of storage
+
+      if (typeof gtag === 'function') gtag('event', 'ask_naruto', { crisis: crisis ? 'yes' : 'no' });
+    } catch (err) {
+      if (myId !== requestId) return;
+      const timedOut = err && err.name === 'AbortError';
+      showReply(
+        timedOut
+          ? 'Naruto took too long to answer. Check your connection and try again! 🍥'
+          : 'Oi! My chakra network hit a snag! Check your connection and try again! 🍥',
+        { error: true, crisis: localCrisis }
+      );
+      console.error(err);
+    } finally {
+      clearTimeout(timeout);
+      if (myId === requestId) {
+        busy = false;
+        currentController = null;
+        els.submit.disabled = false;
+        els.submit.removeAttribute('aria-busy');
+        setStatus(false);
+      }
+    }
   }
 
   function clearAll() {
-    document.getElementById('userInput').value = '';
-    document.getElementById('responseText').classList.remove('visible', 'pop');
-    document.getElementById('responseText').innerHTML = '';
-    document.getElementById('placeholder').style.display = 'block';
-    document.getElementById('loading').classList.remove('visible');
-    document.getElementById('responseArea').classList.remove('active');
+    requestId++; // ignore any reply still on its way
+    if (currentController) currentController.abort();
+    currentController = null;
+    busy = false;
+    stopTyping();
+    els.input.value = '';
+    updateCount();
+    showError('');
+    els.text.textContent = '';
+    els.text.hidden = true;
+    els.text.classList.remove('pop', 'error');
+    els.actions.hidden = true;
+    els.help.hidden = true;
+    els.placeholder.hidden = false;
+    els.loading.hidden = true;
+    els.area.classList.remove('active', 'crisis');
+    els.submit.disabled = false;
+    els.submit.removeAttribute('aria-busy');
+    els.announce.textContent = '';
+    setStatus(false);
+    lastReply = '';
+    onScreenInHistory = false;
+    renderHistory();
+    els.input.focus();
   }
 
   function fillPrompt(text) {
-    document.getElementById('userInput').value = text;
-    document.getElementById('userInput').focus();
+    els.input.value = text;
+    updateCount();
+    els.input.focus();
+    els.input.setSelectionRange(text.length, text.length);
   }
 
   function fillRandomPrompt() {
-    const pick = RANDOM_PROMPTS[Math.floor(Math.random() * RANDOM_PROMPTS.length)];
+    let pick;
+    do { pick = RANDOM_PROMPTS[Math.floor(Math.random() * RANDOM_PROMPTS.length)]; }
+    while (RANDOM_PROMPTS.length > 1 && pick === els.input.value);
     fillPrompt(pick);
   }
 
-  document.getElementById('userInput').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' && e.ctrlKey) askNaruto();
+  async function copyReply() {
+    if (!lastReply) return;
+    const shareText = lastReply + '\n\n— Naruto\'s Dojo 🍥 ' + location.origin;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      ok = true;
+    } catch (e) {
+      // Fallback for older browsers / non-secure contexts
+      const ta = document.createElement('textarea');
+      ta.value = shareText;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      ta.remove();
+    }
+    els.copy.textContent = ok ? '✅ Copied!' : '❌ Copy failed';
+    els.announce.textContent = ok ? 'Reply copied' : 'Copy failed';
+    setTimeout(() => { els.copy.textContent = '📋 Copy'; }, 1800);
+  }
+
+  async function shareReply() {
+    if (!lastReply || !navigator.share) return;
+    try {
+      await navigator.share({ title: "Naruto's Dojo 🍥", text: lastReply, url: location.origin });
+    } catch (e) { /* user cancelled */ }
+  }
+
+  // ---------- events ----------
+  els.submit.addEventListener('click', askNaruto);
+  els.clear.addEventListener('click', clearAll);
+  els.copy.addEventListener('click', copyReply);
+  if (navigator.share) {
+    els.share.hidden = false;
+    els.share.addEventListener('click', shareReply);
+  }
+  els.clearHistory.addEventListener('click', () => {
+    try { sessionStorage.removeItem(HISTORY_KEY); } catch (e) {}
+    renderHistory();
+  });
+  els.input.addEventListener('input', updateCount);
+
+  document.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (chip.dataset.random) fillRandomPrompt();
+      else fillPrompt(chip.dataset.prompt);
+    });
   });
 
-  document.addEventListener('keydown', function(e) {
-    if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+  els.input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+      e.preventDefault();
+      askNaruto();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    // e.code works on Mac too, where Option+R types "®"
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
       e.preventDefault();
       fillRandomPrompt();
     }
   });
 
+  updateCount();
+  renderHistory();
+})();
 </script>
 </body>
 </html>
