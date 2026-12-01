@@ -598,8 +598,9 @@
         <div class="ramen-spin" aria-hidden="true">🍜</div>
         <div class="loading-text">CHARGING CHAKRA...</div>
       </div>
-      <!-- Visual typewriter text is hidden from screen readers; the full reply is announced via #srAnnounce. -->
+      <!-- Typewriter text is hidden from screen readers; #srReply holds the full reply for them. -->
       <div class="response-text" id="responseText" aria-hidden="true" hidden></div>
+      <div class="sr-only" id="srReply"></div>
       <div class="help-box" id="helpBox" hidden>
         You matter. If you are thinking about hurting yourself, please talk to someone now:
         <strong>Tele-MANAS <a href="tel:14416">14416</a></strong> (free, 24x7, India) or call
@@ -646,7 +647,7 @@
     </section>
 
     <details class="history-section" id="historySection" hidden>
-      <summary>Earlier this session</summary>
+      <summary>This session's replies</summary>
       <ul class="history-list" id="historyList"></ul>
       <button type="button" class="mini-btn" id="clearHistoryBtn" style="margin-top:10px">Forget this session</button>
     </details>
@@ -692,7 +693,7 @@
     input: $('userInput'), submit: $('submitBtn'), clear: $('clearBtn'),
     placeholder: $('placeholder'), loading: $('loading'), text: $('responseText'),
     area: $('responseArea'), actions: $('responseActions'), copy: $('copyBtn'),
-    share: $('shareBtn'), help: $('helpBox'), announce: $('srAnnounce'),
+    share: $('shareBtn'), help: $('helpBox'), announce: $('srAnnounce'), srReply: $('srReply'),
     error: $('inputError'), count: $('charCount'), statusDot: $('statusDot'),
     statusText: $('statusText'), historySection: $('historySection'),
     historyList: $('historyList'), clearHistory: $('clearHistoryBtn'), kbdHint: $('kbdHint')
@@ -709,7 +710,17 @@
   let currentController = null;
   let lastReply = '';
   let requestId = 0;
-  let onScreenInHistory = false; // is the reply on screen also history[0]?
+  let onScreenInHistory = false;
+  let announceTimer = null;
+
+  // Live-region announcements. Any newer announcement (or Clear) cancels a pending one.
+  function announce(msg, delay) {
+    clearTimeout(announceTimer);
+    announceTimer = null;
+    if (!delay) { els.announce.textContent = msg; return; }
+    els.announce.textContent = '';
+    announceTimer = setTimeout(() => { announceTimer = null; els.announce.textContent = msg; }, delay);
+  } // is the reply on screen also history[0]?
 
   // ---------- helpers ----------
   function setStatus(isBusy) {
@@ -778,9 +789,10 @@
     onScreenInHistory = false;
     renderHistory();
 
-    // Announce the full reply once for screen readers.
-    els.announce.textContent = '';
-    setTimeout(() => { els.announce.textContent = text + (opts.crisis ? ' Tele-MANAS helpline: 14416.' : ''); }, 50);
+    // Full reply stays readable for screen readers; it is also announced once.
+    const spoken = text + (opts.crisis ? ' Tele-MANAS helpline: 14416.' : '');
+    els.srReply.textContent = spoken;
+    announce(spoken, 50);
 
     typeWriter(els.text, text, () => {
       if (!opts.error) els.actions.hidden = false;
@@ -813,7 +825,8 @@
       li.append(q, a);
       els.historyList.appendChild(li);
     });
-    els.historySection.hidden = older.length === 0;
+    // Keep the section (and "Forget this session") available whenever anything is stored.
+    els.historySection.hidden = list.length === 0;
   }
   function addHistory(q, a) {
     const list = loadHistory();
@@ -846,14 +859,17 @@
     els.placeholder.hidden = true;
     els.text.hidden = true;
     els.actions.hidden = true;
-    els.help.hidden = true;
-    els.area.classList.remove('crisis');
     els.loading.hidden = false;
     els.area.classList.add('active');
-    els.announce.textContent = 'Naruto is thinking...';
+    els.srReply.textContent = '';
+    announce('Naruto is thinking...');
     setStatus(true);
 
+    // Show the helpline right away if the message looks like a crisis,
+    // instead of waiting for the network.
     const localCrisis = CRISIS_RE.test(input);
+    els.help.hidden = !localCrisis;
+    els.area.classList.toggle('crisis', localCrisis);
     const controller = new AbortController();
     currentController = controller;
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -867,7 +883,13 @@
       });
 
       let data = null;
-      try { data = await res.json(); } catch (e) { data = null; }
+      let badBody = false;
+      try {
+        data = await res.json();
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw e; // body-read timeout: let the outer catch handle it
+        badBody = true;
+      }
       if (myId !== requestId) return; // a newer request or Clear replaced this one
 
       if (!res.ok) {
@@ -879,10 +901,13 @@
         return;
       }
 
-      const reply = data && typeof data.reply === 'string' && data.reply.trim()
-        ? data.reply.trim()
-        : "Oi! Something went wrong... try again, dattebayo!";
-      const crisis = !!(data && data.crisis) || localCrisis;
+      const reply = !badBody && data && typeof data.reply === 'string' ? data.reply.trim() : '';
+      if (!reply) {
+        showReply("Oi! Something went wrong... try again, dattebayo! 🍥", { error: true, crisis: localCrisis });
+        return;
+      }
+      // Server's classification decides; the local check only adds help, never removes it.
+      const crisis = data.crisis === true || localCrisis;
       showReply(reply, { crisis: crisis });
       if (!crisis) addHistory(input, reply); // keep crisis messages out of storage
 
@@ -928,7 +953,8 @@
     els.area.classList.remove('active', 'crisis');
     els.submit.disabled = false;
     els.submit.removeAttribute('aria-busy');
-    els.announce.textContent = '';
+    els.srReply.textContent = '';
+    announce('');
     setStatus(false);
     lastReply = '';
     onScreenInHistory = false;
@@ -969,7 +995,7 @@
       ta.remove();
     }
     els.copy.textContent = ok ? '✅ Copied!' : '❌ Copy failed';
-    els.announce.textContent = ok ? 'Reply copied' : 'Copy failed';
+    announce(ok ? 'Reply copied' : 'Copy failed');
     setTimeout(() => { els.copy.textContent = '📋 Copy'; }, 1800);
   }
 
