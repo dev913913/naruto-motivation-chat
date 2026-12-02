@@ -686,6 +686,8 @@
 
   // Client-side copy of the crisis check, so the helpline shows instantly
   // even if the network is down. The server has its own check too.
+  // Phones turn ' into ’ (U+2019); normalise before matching.
+  const isCrisisText = (t) => CRISIS_RE.test(t.replace(/[\u2018\u2019\u02BC\uFF07]/g, "'"));
   const CRISIS_RE = /\b(kill|hang|hurt|harm|cut)\s+(my ?self|myself)\b(?!\s+(some\s+)?slack)|suicid|self[\s-]?harm|\b(end|take)\s+(my|my own)\s+life\b|\bwant\s+to\s+die\b|\bwanna\s+die\b|\bbetter\s+off\s+dead\b|\bno\s+reason\s+to\s+live\b|\bdon'?t\s+want\s+to\s+(live|be\s+alive|exist)\b|\b(marna|mar\s+jana|mar\s+jaun|mar\s+jaaun|khudkushi|aatmhatya|atmahatya)\b/i;
 
   const $ = (id) => document.getElementById(id);
@@ -867,7 +869,7 @@
 
     // Show the helpline right away if the message looks like a crisis,
     // instead of waiting for the network.
-    const localCrisis = CRISIS_RE.test(input);
+    const localCrisis = isCrisisText(input);
     els.help.hidden = !localCrisis;
     els.area.classList.toggle('crisis', localCrisis);
     const controller = new AbortController();
@@ -894,7 +896,12 @@
 
       if (!res.ok) {
         let msg;
-        if (res.status === 429) msg = "Whoa, too fast! Even ninjas need to catch their breath. Wait a minute and try again. 🍥";
+        if (res.status === 429) {
+          const wait = parseInt(res.headers.get('Retry-After') || (data && data.retryAfter) || '60', 10);
+          msg = wait > 300
+            ? "You've used all of today's chats, dattebayo! Even ninjas need rest. Come back later, or tomorrow! 🍥"
+            : "Whoa, too fast! Even ninjas need to catch their breath. Wait about " + (wait > 60 ? Math.ceil(wait / 60) + " minutes" : "a minute") + " and try again. 🍥";
+        }
         else if (res.status === 413) msg = 'That message is a bit too long. Try shortening it!';
         else msg = "Oi! My chakra network hit a snag. Try again in a moment! 🍥";
         showReply(msg, { error: true, crisis: localCrisis });
@@ -979,6 +986,7 @@
   async function copyReply() {
     if (!lastReply) return;
     const shareText = lastReply + '\n\n— Naruto\'s Dojo 🍥 ' + location.origin;
+    const copyId = requestId; // Clear or a new request changes this
     let ok = false;
     try {
       await navigator.clipboard.writeText(shareText);
@@ -994,6 +1002,7 @@
       try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
       ta.remove();
     }
+    if (copyId !== requestId) return; // reply was cleared/replaced while copying
     els.copy.textContent = ok ? '✅ Copied!' : '❌ Copy failed';
     announce(ok ? 'Reply copied' : 'Copy failed');
     setTimeout(() => { els.copy.textContent = '📋 Copy'; }, 1800);
