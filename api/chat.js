@@ -54,14 +54,15 @@ CARE RULES (these override everything above):
 const MAX_AMBIGUOUS_INVISIBLES = 12;
 
 function isCrisis(text) {
-  // "Invisible" = anything Unicode says is ignorable when drawn (zero-width, soft hyphen,
-  // U+034F combining grapheme joiner, variation selectors, Hangul fillers...) plus braille blank.
-  // Split on these FIRST, then drop ordinary accents from the visible parts, so a hidden
-  // combining character can't be mistaken for an accent and thrown away.
+  // "Invisible" = format characters (Cf), control characters (Cc, except normal whitespace),
+  // unassigned and private-use code points (shown as nothing or an empty box), anything Unicode
+  // says is ignorable when drawn (zero-width, soft hyphen, U+034F, variation selectors, Hangul
+  // fillers...), and the braille blank. Split on these FIRST, then drop ordinary accents from
+  // the visible parts, so a hidden combining character can't be thrown away as an "accent".
   const parts = text
     .normalize("NFKD")
     .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
-    .split(/([\p{Default_Ignorable_Code_Point}\u2800]+)/u) // text, invisible run, text, ...
+    .split(/((?:(?!\s)[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Cn}\p{Co}\u2800])+)/u) // text, invisible run, text, ...
     .map((p, i) => (i % 2 === 0 ? p.replace(/\p{M}/gu, "") : p));
   const ambiguous = [];
   for (let i = 1; i < parts.length; i += 2) {
@@ -306,6 +307,7 @@ export default async function handler(req, res) {
     try { body = JSON.parse(body); } catch { body = null; }
   }
   const raw = body && typeof body.message === "string" ? body.message : "";
+  if (raw.length > 5000) return res.status(413).json({ error: "Message too long" });
   const message = raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
 
   if (!message) return res.status(400).json({ error: "No message provided" });
@@ -314,7 +316,8 @@ export default async function handler(req, res) {
   }
 
   // Crisis messages are answered even when rate limited.
-  if (isCrisis(message)) {
+  // Check the raw text too: stripping control characters above could join two words together.
+  if (isCrisis(message) || isCrisis(raw)) {
     return res.status(200).json({ reply: CRISIS_REPLY, crisis: true, source: "safety" });
   }
 
