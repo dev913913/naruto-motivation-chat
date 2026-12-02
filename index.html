@@ -686,16 +686,26 @@
 
   // Client-side copy of the crisis check, so the helpline shows instantly
   // even if the network is down. The server has its own check too.
-  // Same normalisation as the server: curly apostrophes -> ', full-width letters -> plain,
-  // invisible characters (zero-width space etc.) and accents removed.
-  // Invisible characters are tried both removed (d<ZWSP>ie) and as a space (want<SHY>to).
-  const normalizeForCheck = (t, gap) => t
-    .normalize('NFKD')
-    .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
-    .replace(/\p{M}/gu, '')
-    .replace(/\p{Cf}/gu, gap)
-    .normalize('NFKC');
-  const isCrisisText = (t) => ['', ' '].some((gap) => CRISIS_RE.test(normalizeForCheck(t, gap)));
+  // Same steps as the server's isCrisis(): invisible characters between letters are tried both
+  // removed (d<ZWSP>ie) and as a space (want<ZWSP>to), in every combination.
+  function isCrisisText(text) {
+    const base = text
+      .normalize('NFKD')
+      .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
+      .replace(/\p{M}/gu, '');
+    const parts = base.split(/(\p{Cf}+)/u);
+    const ambiguous = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      if (/[\p{L}\p{N}]$/u.test(parts[i - 1]) && /^[\p{L}\p{N}]/u.test(parts[i + 1] || '')) ambiguous.push(i);
+    }
+    if (ambiguous.length > 12) return true; // deliberate obfuscation: safe side
+    for (let mask = 0; mask < (1 << ambiguous.length); mask++) {
+      const asSpace = new Set(ambiguous.filter((_, k) => mask & (1 << k)));
+      const t = parts.map((p, i) => (i % 2 === 0 ? p : asSpace.has(i) ? ' ' : '')).join('').normalize('NFKC');
+      if (CRISIS_RE.test(t)) return true;
+    }
+    return false;
+  }
   const CRISIS_RE = /\b(kill|hang|hurt|harm|cut)\s+(my ?self|myself)\b(?!\s+(some\s+)?slack)|suicid|self[\s-]?harm|\b(end|take)\s+(my|my own)\s+life\b|\bwant\s+to\s+die\b|\bwanna\s+die\b|\bbetter\s+off\s+dead\b|\bno\s+reason\s+to\s+live\b|\bdon'?t\s+want\s+to\s+(live|be\s+alive|exist)\b|\b(marna|mar\s+jana|mar\s+jaun|mar\s+jaaun|khudkushi|aatmhatya|atmahatya)\b/i;
 
   const $ = (id) => document.getElementById(id);
