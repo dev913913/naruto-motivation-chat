@@ -686,8 +686,16 @@
 
   // Client-side copy of the crisis check, so the helpline shows instantly
   // even if the network is down. The server has its own check too.
-  // Phones turn ' into ’ (U+2019); normalise before matching.
-  const isCrisisText = (t) => CRISIS_RE.test(t.replace(/[\u2018\u2019\u02BC\uFF07]/g, "'"));
+  // Same normalisation as the server: curly apostrophes -> ', full-width letters -> plain,
+  // invisible characters (zero-width space etc.) and accents removed.
+  // Invisible characters are tried both removed (d<ZWSP>ie) and as a space (want<SHY>to).
+  const normalizeForCheck = (t, gap) => t
+    .normalize('NFKD')
+    .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
+    .replace(/\p{M}/gu, '')
+    .replace(/\p{Cf}/gu, gap)
+    .normalize('NFKC');
+  const isCrisisText = (t) => ['', ' '].some((gap) => CRISIS_RE.test(normalizeForCheck(t, gap)));
   const CRISIS_RE = /\b(kill|hang|hurt|harm|cut)\s+(my ?self|myself)\b(?!\s+(some\s+)?slack)|suicid|self[\s-]?harm|\b(end|take)\s+(my|my own)\s+life\b|\bwant\s+to\s+die\b|\bwanna\s+die\b|\bbetter\s+off\s+dead\b|\bno\s+reason\s+to\s+live\b|\bdon'?t\s+want\s+to\s+(live|be\s+alive|exist)\b|\b(marna|mar\s+jana|mar\s+jaun|mar\s+jaaun|khudkushi|aatmhatya|atmahatya)\b/i;
 
   const $ = (id) => document.getElementById(id);
