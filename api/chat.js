@@ -54,11 +54,15 @@ CARE RULES (these override everything above):
 const MAX_AMBIGUOUS_INVISIBLES = 12;
 
 function isCrisis(text) {
-  const base = text
+  // "Invisible" = anything Unicode says is ignorable when drawn (zero-width, soft hyphen,
+  // U+034F combining grapheme joiner, variation selectors, Hangul fillers...) plus braille blank.
+  // Split on these FIRST, then drop ordinary accents from the visible parts, so a hidden
+  // combining character can't be mistaken for an accent and thrown away.
+  const parts = text
     .normalize("NFKD")
     .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
-    .replace(/\p{M}/gu, "");
-  const parts = base.split(/(\p{Cf}+)/u); // text, invisible run, text, ...
+    .split(/([\p{Default_Ignorable_Code_Point}\u2800]+)/u) // text, invisible run, text, ...
+    .map((p, i) => (i % 2 === 0 ? p.replace(/\p{M}/gu, "") : p));
   const ambiguous = [];
   for (let i = 1; i < parts.length; i += 2) {
     if (/[\p{L}\p{N}]$/u.test(parts[i - 1]) && /^[\p{L}\p{N}]/u.test(parts[i + 1] || "")) ambiguous.push(i);
@@ -80,8 +84,8 @@ function isCrisis(text) {
 // always gets the helpline, even if every model fails or they're rate limited.
 const CRISIS_PATTERNS = [
   /\b(kill|hang|hurt|harm|cut)\s+(my ?self|myself)\b(?!\s+(some\s+)?slack)/i,
-  /\bsuicid/i,
-  /\bself[\s-]?harm/i,
+  /suicid/i, // no word boundary on purpose: also catches "presuicidal", "suicide-watch"
+  /self[\s-]?harm/i,
   /\b(end|take)\s+(my|my own)\s+life\b/i,
   /\bwant\s+to\s+die\b/i,
   /\bwanna\s+die\b/i,
