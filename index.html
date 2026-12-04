@@ -693,8 +693,15 @@
     const parts = text
       .normalize('NFKD')
       .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
-      .split(/((?:(?!\s)[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Cn}\p{Co}\u2800])+)/u)
-      .map((p, i) => (i % 2 === 0 ? p.replace(/\p{M}/gu, '') : p));
+      // U+FEFF counts as whitespace (\s) in JavaScript but is really an invisible character, so it is listed first.
+      .split(/((?:\uFEFF|(?!\s)[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Cn}\p{Co}\u2800])+)/u)
+      .map((p, i) => (i % 2 === 0 ? p.replace(/\p{M}/gu, '') : p))
+      // Removing accents can leave an empty text part between two invisible runs: merge them.
+      .reduce((out, p, i) => {
+        if (i % 2 === 1 && out.length >= 3 && out[out.length - 1] === '') { out.pop(); out[out.length - 1] += p; }
+        else out.push(p);
+        return out;
+      }, []);
     const ambiguous = [];
     for (let i = 1; i < parts.length; i += 2) {
       if (/[\p{L}\p{N}]$/u.test(parts[i - 1]) && /^[\p{L}\p{N}]/u.test(parts[i + 1] || '')) ambiguous.push(i);
@@ -883,14 +890,16 @@
     els.loading.hidden = false;
     els.area.classList.add('active');
     els.srReply.textContent = '';
-    announce('Naruto is thinking...');
     setStatus(true);
 
     // Show the helpline right away if the message looks like a crisis,
-    // instead of waiting for the network.
+    // instead of waiting for the network, and say it in the live region too.
     const localCrisis = isCrisisText(input);
     els.help.hidden = !localCrisis;
     els.area.classList.toggle('crisis', localCrisis);
+    announce(localCrisis
+      ? 'You matter. If you are thinking about hurting yourself, please call Tele-MANAS on 14416, free and open all day, or 112 in an emergency. Naruto is thinking about your message.'
+      : 'Naruto is thinking...');
     const controller = new AbortController();
     currentController = controller;
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
