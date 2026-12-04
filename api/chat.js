@@ -131,6 +131,10 @@ async function timedRequest(url, options, ms) {
 // ---------- rate limiting ----------
 const memHits = new Map(); // ip -> { hits: [timestamps], day, dayCount }
 const MEM_MAX_IPS = 5000;
+// When the main table is full of active records, new IPs go in this smaller second table
+// (oldest entry dropped first), so every IP still gets a real limit and nobody's record is erased.
+const memOverflow = new Map();
+const MEM_OVERFLOW_MAX = 2000;
 
 // Delays are worked out from the window the request was counted in (`at`), not from
 // "now", so a slow response that finishes after midnight can't report a whole extra day.
@@ -142,21 +146,27 @@ const DAY_MS = 86400000; // UTC days: Date.now() is already UTC milliseconds
 
 // Make room for a new IP by dropping only records that no longer limit anything
 // (from an earlier day, with no hits in the last minute). Never wipes active quotas.
-function pruneMemHits(at, today) {
-  for (const [ip, rec] of memHits) {
-    if (rec.day !== today && !rec.hits.some((t) => at - t < RATE_WINDOW_SEC * 1000)) memHits.delete(ip);
+function pruneMemHits(at, today, map = memHits) {
+  for (const [ip, rec] of map) {
+    if (rec.day !== today && !rec.hits.some((t) => at - t < RATE_WINDOW_SEC * 1000)) map.delete(ip);
   }
 }
 
 function memLimit(ip, at) {
   const now = at;
   const today = new Date(at).toISOString().slice(0, 10);
+  let store = memHits;
   let rec = memHits.get(ip);
+  if (!rec && memOverflow.has(ip)) { store = memOverflow; rec = memOverflow.get(ip); }
   if (!rec) {
     if (memHits.size >= MEM_MAX_IPS) {
       pruneMemHits(at, today);
-      // Still full of active records: let this new IP through untracked rather than erase others' quotas.
-      if (memHits.size >= MEM_MAX_IPS) return { ok: true };
+      pruneMemHits(at, today, memOverflow);
+    }
+    if (memHits.size >= MEM_MAX_IPS) {
+      // Main table still full of active records: use the overflow table, dropping its oldest entry if needed.
+      store = memOverflow;
+      if (memOverflow.size >= MEM_OVERFLOW_MAX) memOverflow.delete(memOverflow.keys().next().value);
     }
     rec = { hits: [], day: today, dayCount: 0 };
   } else if (rec.day !== today) {
@@ -166,7 +176,7 @@ function memLimit(ip, at) {
   const dayFull = rec.dayCount >= DAILY_LIMIT;
   const minuteFull = rec.hits.length >= RATE_LIMIT;
   if (dayFull || minuteFull) {
-    memHits.set(ip, rec);
+    store.set(ip, rec);
     // If both limits apply, the user must wait for the later one.
     const dayWait = dayFull ? secondsUntilWindowEnd(at, DAY_MS) : 0;
     const minuteWait = minuteFull ? Math.max(1, Math.ceil((rec.hits[0] + RATE_WINDOW_SEC * 1000 - now) / 1000)) : 0;
@@ -174,7 +184,7 @@ function memLimit(ip, at) {
   }
   rec.hits.push(now);
   rec.dayCount++;
-  memHits.set(ip, rec);
+  store.set(ip, rec);
   return { ok: true };
 }
 
