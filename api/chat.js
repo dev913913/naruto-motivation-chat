@@ -3,12 +3,12 @@
 //   GEMINI_API_KEY             required
 //   GROQ_API_KEY               optional, used if every Gemini model fails
 //   UPSTASH_REDIS_REST_URL     optional, durable rate limiting (free tier)
-//   UPSTASH_REDIS_REST_TOKEN   optional, goes with the URL above
+//   UPSTASH_REDIS_REST_TOKEN   optional, goes with the URL above (needs a Redis that allows EVAL)
 // Without Upstash, a best-effort in-memory limiter is used.
 
 // Tried in order. Keep the cheapest/most generous quota first.
 const GEMINI_MODELS = [
-  "gemini-3.1-flash-lite-preview", // 500 RPD — best instruction following, primary
+  "gemini-3.1-flash-lite",         // stable ID (the -preview ID was retired by Google on 2026-05-25), primary
   "gemini-3-flash-preview",        // 20 RPD — highest intelligence
   "gemini-2.5-flash-lite",         // 20 RPD — proven stable
   "gemma-3-27b-it",                // 14,400 RPD — massive quota, last resort
@@ -22,6 +22,7 @@ const MAX_OUTPUT_TOKENS = 1024;   // room for "thinking" on Gemini 3 / gpt-oss; 
 const MODEL_TIMEOUT_MS = 12000;   // per model, so one slow model can't eat the whole request
 const TOTAL_BUDGET_MS = 26000;    // stop trying more models before Vercel's 30s limit
 const RATE_LIMIT_TIMEOUT_MS = 1500; // Upstash must answer fast, or we fall back to memory
+const GROQ_RESERVE_MS = 7000;     // time kept back for Groq so slow Gemini attempts can't use it all
 const RATE_LIMIT = 8;             // requests...
 const RATE_WINDOW_SEC = 60;       // ...per this many seconds, per IP
 const DAILY_LIMIT = 60;           // requests per IP per day
@@ -62,8 +63,15 @@ function isCrisis(text) {
   const parts = text
     .normalize("NFKD")
     .replace(/[\u2018\u2019\u02BC\uFF07]/g, "'")
-    .split(/((?:(?!\s)[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Cn}\p{Co}\u2800])+)/u) // text, invisible run, text, ...
-    .map((p, i) => (i % 2 === 0 ? p.replace(/\p{M}/gu, "") : p));
+    // U+FEFF counts as whitespace (\s) in JavaScript but is really an invisible character, so it is listed first.
+    .split(/((?:\uFEFF|(?!\s)[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Cn}\p{Co}\u2800])+)/u) // text, invisible run, text, ...
+    .map((p, i) => (i % 2 === 0 ? p.replace(/\p{M}/gu, "") : p))
+    // Removing accents can leave an empty text part between two invisible runs: merge them.
+    .reduce((out, p, i) => {
+      if (i % 2 === 1 && out.length >= 3 && out[out.length - 1] === "") { out.pop(); out[out.length - 1] += p; }
+      else out.push(p);
+      return out;
+    }, []);
   const ambiguous = [];
   for (let i = 1; i < parts.length; i += 2) {
     if (/[\p{L}\p{N}]$/u.test(parts[i - 1]) && /^[\p{L}\p{N}]/u.test(parts[i + 1] || "")) ambiguous.push(i);
@@ -122,6 +130,7 @@ async function timedRequest(url, options, ms) {
 
 // ---------- rate limiting ----------
 const memHits = new Map(); // ip -> { hits: [timestamps], day, dayCount }
+const MEM_MAX_IPS = 5000;
 
 // Delays are worked out from the window the request was counted in (`at`), not from
 // "now", so a slow response that finishes after midnight can't report a whole extra day.
@@ -131,32 +140,75 @@ function secondsUntilWindowEnd(at, windowMs) {
 }
 const DAY_MS = 86400000; // UTC days: Date.now() is already UTC milliseconds
 
+// Make room for a new IP by dropping only records that no longer limit anything
+// (from an earlier day, with no hits in the last minute). Never wipes active quotas.
+function pruneMemHits(at, today) {
+  for (const [ip, rec] of memHits) {
+    if (rec.day !== today && !rec.hits.some((t) => at - t < RATE_WINDOW_SEC * 1000)) memHits.delete(ip);
+  }
+}
+
 function memLimit(ip, at) {
   const now = at;
   const today = new Date(at).toISOString().slice(0, 10);
   let rec = memHits.get(ip);
-  if (!rec) rec = { hits: [], day: today, dayCount: 0 };
-  else if (rec.day !== today) { rec.day = today; rec.dayCount = 0; } // new day resets the daily count only, not the rolling minute
-  rec.hits = rec.hits.filter((t) => now - t < RATE_WINDOW_SEC * 1000);
-  if (rec.dayCount >= DAILY_LIMIT) {
-    memHits.set(ip, rec);
-    return { ok: false, retryAfter: secondsUntilWindowEnd(at, DAY_MS) };
+  if (!rec) {
+    if (memHits.size >= MEM_MAX_IPS) {
+      pruneMemHits(at, today);
+      // Still full of active records: let this new IP through untracked rather than erase others' quotas.
+      if (memHits.size >= MEM_MAX_IPS) return { ok: true };
+    }
+    rec = { hits: [], day: today, dayCount: 0 };
+  } else if (rec.day !== today) {
+    rec.day = today; rec.dayCount = 0; // new day resets the daily count only, not the rolling minute
   }
-  if (rec.hits.length >= RATE_LIMIT) {
+  rec.hits = rec.hits.filter((t) => now - t < RATE_WINDOW_SEC * 1000);
+  const dayFull = rec.dayCount >= DAILY_LIMIT;
+  const minuteFull = rec.hits.length >= RATE_LIMIT;
+  if (dayFull || minuteFull) {
     memHits.set(ip, rec);
-    const wait = Math.ceil((rec.hits[0] + RATE_WINDOW_SEC * 1000 - now) / 1000);
-    return { ok: false, retryAfter: Math.max(1, wait) };
+    // If both limits apply, the user must wait for the later one.
+    const dayWait = dayFull ? secondsUntilWindowEnd(at, DAY_MS) : 0;
+    const minuteWait = minuteFull ? Math.max(1, Math.ceil((rec.hits[0] + RATE_WINDOW_SEC * 1000 - now) / 1000)) : 0;
+    return { ok: false, retryAfter: Math.max(dayWait, minuteWait) };
   }
   rec.hits.push(now);
   rec.dayCount++;
   memHits.set(ip, rec);
-  if (memHits.size > 5000) memHits.clear(); // stop unbounded growth
   return { ok: true };
 }
 
-async function upstashIncr(key, ttlSec) {
+// Redis limiter: ONE atomic script checks both limits and only counts the request if it is
+// admitted (a request refused by the minute limit does not use up daily allowance).
+// Minute limit = true rolling 60 seconds (sorted set of hit times). Redis's own clock is used,
+// so several server instances can't disagree. Keys always get an expiry.
+const REDIS_LIMIT_SCRIPT = `
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local window = tonumber(ARGV[1])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, now - window)
+local minuteCount = redis.call('ZCARD', KEYS[1])
+local dayCount = tonumber(redis.call('GET', KEYS[2]) or '0')
+local dayFull = dayCount >= tonumber(ARGV[3])
+local minuteRetryMs = 0
+if minuteCount >= tonumber(ARGV[2]) then
+  local oldest = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
+  minuteRetryMs = math.max(1, tonumber(oldest[2]) + window - now)
+end
+if dayFull or minuteRetryMs > 0 then
+  return { dayFull and 1 or 0, minuteRetryMs }
+end
+redis.call('ZADD', KEYS[1], now, now .. '-' .. ARGV[5])
+redis.call('PEXPIRE', KEYS[1], window)
+redis.call('INCR', KEYS[2])
+if redis.call('TTL', KEYS[2]) < 0 then redis.call('EXPIRE', KEYS[2], tonumber(ARGV[4])) end
+return { 0, 0 }
+`;
+
+async function redisAllow(ip, at) {
+  const day = new Date(at).toISOString().slice(0, 10);
   const res = await timedRequest(
-    `${process.env.UPSTASH_REDIS_REST_URL}/pipeline`,
+    process.env.UPSTASH_REDIS_REST_URL,
     {
       method: "POST",
       headers: {
@@ -164,32 +216,35 @@ async function upstashIncr(key, ttlSec) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify([
-        ["INCR", key],
-        ["EXPIRE", key, String(ttlSec), "NX"],
+        "EVAL", REDIS_LIMIT_SCRIPT, "2",
+        `rl:m:${ip}`, `rl:d:${ip}:${day}`,
+        String(RATE_WINDOW_SEC * 1000), String(RATE_LIMIT), String(DAILY_LIMIT),
+        String(secondsUntilWindowEnd(at, DAY_MS) + 3600), // daily key outlives its UTC day by an hour
+        Math.random().toString(36).slice(2, 10),
       ]),
     },
     RATE_LIMIT_TIMEOUT_MS
   );
-  if (!res.ok) throw new Error("upstash HTTP " + res.status);
-  const count = Number(res.data?.[0]?.result);
-  if (!Number.isFinite(count)) throw new Error("upstash bad response");
-  return count;
+  if (!res.ok) throw new Error("upstash HTTP " + res.status + ": " + res.text.slice(0, 120));
+  const r = res.data?.result;
+  if (!Array.isArray(r) || r.length !== 2 || !r.every((n) => Number.isFinite(Number(n)))) {
+    throw new Error("upstash bad response");
+  }
+  const dayFull = Number(r[0]) === 1;
+  const minuteMs = Number(r[1]);
+  if (!dayFull && minuteMs <= 0) return { ok: true };
+  const dayWait = dayFull ? secondsUntilWindowEnd(at, DAY_MS) : 0;
+  const minuteWait = minuteMs > 0 ? Math.max(1, Math.ceil(minuteMs / 1000)) : 0;
+  return { ok: false, retryAfter: Math.max(dayWait, minuteWait) }; // later of the two
 }
 
 async function allowRequest(ip) {
-  const at = Date.now(); // one timestamp decides both keys and both delays
+  const at = Date.now(); // one timestamp decides the day key and the day delay
   if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
     try {
-      const minuteKey = `rl:m:${ip}:${Math.floor(at / (RATE_WINDOW_SEC * 1000))}`;
-      const dayKey = `rl:d:${ip}:${new Date(at).toISOString().slice(0, 10)}`;
-      const [m, d] = await Promise.all([
-        upstashIncr(minuteKey, RATE_WINDOW_SEC),
-        upstashIncr(dayKey, 86400),
-      ]);
-      if (d > DAILY_LIMIT) return { ok: false, retryAfter: secondsUntilWindowEnd(at, DAY_MS) };
-      if (m > RATE_LIMIT) return { ok: false, retryAfter: secondsUntilWindowEnd(at, RATE_WINDOW_SEC * 1000) };
-      return { ok: true };
+      return await redisAllow(ip, at);
     } catch (e) {
+      // Redis could not give an answer, so the decision is unknown: use the in-memory limiter.
       console.error("Rate limiter unavailable, falling back to memory:", e.message);
     }
   }
@@ -288,7 +343,7 @@ function cleanReply(text) {
   return text
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/(^|\s)\*(\S.+?)\*(?=\s|$)/g, "$1$2")
-    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^#{1,6}(?:[ \t]+|$)/gm, "") // also removes a bare "###" with nothing after it
     .replace(/^\s*[-*]\s+/gm, "")
     .trim();
 }
@@ -331,11 +386,15 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: "Too many requests", retryAfter: limit.retryAfter });
   }
 
+  // When Groq is configured, keep some time back for it, so slow Gemini attempts can't use it all.
+  const hasGroq = !!process.env.GROQ_API_KEY;
+  const geminiTimeLeft = () => timeLeft() - (hasGroq ? GROQ_RESERVE_MS : 0);
+
   if (process.env.GEMINI_API_KEY) {
     for (const model of GEMINI_MODELS) {
-      if (timeLeft() < 3000) break;
+      if (geminiTimeLeft() < 3000) break;
       try {
-        const reply = await callGemini(model, message, Math.min(MODEL_TIMEOUT_MS, timeLeft()));
+        const reply = await callGemini(model, message, Math.min(MODEL_TIMEOUT_MS, geminiTimeLeft()));
         return res.status(200).json({ reply, source: `gemini:${model}` });
       } catch (err) {
         console.error(err.message);
@@ -345,7 +404,7 @@ export default async function handler(req, res) {
     console.error("GEMINI_API_KEY is not set");
   }
 
-  if (process.env.GROQ_API_KEY && timeLeft() >= 3000) {
+  if (hasGroq && timeLeft() >= 3000) {
     try {
       const reply = await callGroq(message, Math.min(MODEL_TIMEOUT_MS, timeLeft()));
       return res.status(200).json({ reply, source: `groq:${GROQ_MODEL}` });
